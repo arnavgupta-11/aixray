@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "name": "layernorm_large_mean",
+  "description": "Inputs with mean 1000 and spread 0.01: one-pass variance (E[x^2]-E[x]^2) in float loses all precision. Found by fuzzing cpu-fast.",
+  "seed": 0,
+  "tensors": [
+    {
+      "id": "X",
+      "shape": [
+        4,
+        64
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 1000,
+        "std": 0.01
+      }
+    },
+    {
+      "id": "Y",
+      "shape": [
+        4,
+        64
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "norm",
+      "type": "layernorm",
+      "inputs": [
+        "X"
+      ],
+      "outputs": [
+        "Y"
+      ],
+      "attributes": {
+        "axis": -1,
+        "epsilon": 1e-05
+      }
+    }
+  ]
+}

@@ -26,11 +26,16 @@ add_executable(aixray_unit_tests
   unit/test_contracts.cpp
   unit/test_random.cpp
   unit/test_cpu_backend.cpp
-  unit/test_execution.cpp)
+  unit/test_execution.cpp
+  unit/test_differential.cpp)
 target_link_libraries(aixray_unit_tests PRIVATE aixray_core GTest::gtest_main)
 target_compile_definitions(aixray_unit_tests PRIVATE AIXRAY_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 if(NOT MSVC)
   target_compile_options(aixray_unit_tests PRIVATE -Wall -Wextra)
+endif()
+if(TARGET aixray_example_plugin)
+  add_dependencies(aixray_unit_tests aixray_example_plugin)
+  target_compile_definitions(aixray_unit_tests PRIVATE AIXRAY_EXAMPLE_PLUGIN="$<TARGET_FILE:aixray_example_plugin>")
 endif()
 add_test(NAME unit COMMAND aixray_unit_tests)
 
@@ -89,6 +94,37 @@ if(Python3_Interpreter_FOUND)
     message(STATUS "AIXRay: numpy/pytest not found; skipping the NumPy cross-check test")
   endif()
 endif()
+
+# Differential testing, fuzzing and the full result-file workflow.
+set(_examples ${PROJECT_SOURCE_DIR}/examples/valid)
+add_test(NAME cli.compare_pass
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/mlp_block.json
+          -DCOMMAND=compare -DEXPECT_EXIT=0 -DEXPECT_TEXT=PASS -P ${_run_cli})
+add_test(NAME cli.compare_injected_fault
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/mlp_block.json
+          -DCOMMAND=compare -DEXTRA_ARGS=--inject=perturb -DEXPECT_EXIT=1 -DEXPECT_CODE=AXR-506 -P ${_run_cli})
+add_test(NAME cli.fuzz_finds_remainder_bug
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/matmul_relu.json
+          -DCOMMAND=fuzz -DEXTRA_ARGS=--inject=remainder-bug -DEXPECT_EXIT=1 -DEXPECT_TEXT=minimized -P ${_run_cli})
+add_test(NAME cli.workflow
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+          -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/workflow -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/workflow.cmake)
+
+# Regression fixtures: minimized failures that must keep being detected.
+set(_fixtures ${CMAKE_CURRENT_SOURCE_DIR}/regression)
+add_test(NAME regression.remainder_bug_detected
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_fixtures}/remainder_bug_k1.json
+          -DCOMMAND=compare -DEXTRA_ARGS=--inject=remainder-bug -DEXPECT_EXIT=1 -DEXPECT_CODE=AXR-501 -P ${_run_cli})
+add_test(NAME regression.remainder_bug_absent_in_reference_kernels
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_fixtures}/remainder_bug_k1.json
+          -DCOMMAND=compare -DEXTRA_ARGS=--inject=none -DEXPECT_EXIT=0 -P ${_run_cli})
+add_test(NAME regression.layernorm_cancellation_in_cpu_fast
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_fixtures}/layernorm_large_mean.json
+          -DCOMMAND=compare -DEXPECT_EXIT=1 -DEXPECT_CODE=AXR-501 -P ${_run_cli})
+
+# JSON reader fuzz target, replaying the seed corpus.
+file(GLOB _corpus CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/*)
+add_test(NAME fuzz.json_corpus COMMAND aixray_json_fuzzer ${_corpus})
 
 add_test(NAME cli.missing_file
   COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray>

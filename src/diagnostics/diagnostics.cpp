@@ -31,6 +31,11 @@ std::span<const CodeInfo> all() {
       kInnerDimMismatch, kNormParamShape, kOutputMayOverlap,
       kUnknownBackend, kOpNotSupportedByBackend, kDTypeNotSupportedByBackend, kLayoutNotSupportedByBackend,
       kBackendNotAllowed, kExecutionFailed, kMemoryLimit, kNonFiniteOutput, kRankNotSupportedByBackend,
+      kInvalidBackendOption, kPluginLoadFailed,
+      kValueMismatch, kNonFiniteMismatch, kInputsDiffer, kRunsNotComparable, kNondeterministic,
+      kDivergenceLocalized, kInvalidResultFile, kDivergenceUnknown,
+      kPossibleRegression, kRegression, kConditionsDiffer, kWorkloadsDiffer, kHighVariance, kFewIterations,
+      kImprovement,
   };
   return kAll;
 }

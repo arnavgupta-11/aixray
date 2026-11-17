@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="aixray-token" content="__AIXRAY_TOKEN__">
+  <title>AIXRay</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="favicon.svg" alt="" width="26" height="26">
+      <span class="brand-name">AIXRay</span>
+      <span class="brand-tag">AI workload validation &amp; diagnosis</span>
+    </div>
+    <div class="topbar-right">
+      <span id="version" class="muted"></span>
+      <a class="link" href="#" id="help-link">Help</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane editor-pane" aria-label="Workload manifest">
+      <div class="pane-head">
+        <h2>Workload manifest</h2>
+        <div class="pane-tools">
+          <select id="example-select" aria-label="Load an example"></select>
+          <button class="btn ghost" id="format-btn" title="Pretty-print the JSON">Format</button>
+          <button class="btn ghost" id="upload-btn" title="Open a manifest file">Open…</button>
+          <input type="file" id="upload-input" accept=".json,application/json" hidden>
+          <button class="btn ghost" id="download-manifest-btn" title="Save the manifest">Save</button>
+        </div>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <textarea id="manifest" spellcheck="false" autocomplete="off" aria-label="Manifest JSON"></textarea>
+      </div>
+      <div class="graph-card">
+        <div class="graph-head">
+          <h3>Computation graph</h3>
+          <span class="muted small" id="graph-note"></span>
+        </div>
+        <div id="graph" class="graph"></div>
+      </div>
+    </section>
+
+    <section class="pane tool-pane" aria-label="Actions and results">
+      <nav class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-tab="validate">Validate</button>
+        <button role="tab" class="tab" data-tab="run">Run</button>
+        <button role="tab" class="tab" data-tab="compare">Compare</button>
+        <button role="tab" class="tab" data-tab="fuzz">Fuzz</button>
+        <button role="tab" class="tab" data-tab="benchmark">Benchmark</button>
+      </nav>
+
+      <div class="tab-panel" data-panel="validate">
+        <p class="lead">Check the manifest's schema, graph structure and operation contracts. Pick a backend to also check that it can run the workload.</p>
+        <div class="form-row">
+          <label>Backend check <select data-field="backend" data-backends="optional"></select></label>
+          <button class="btn primary" data-action="validate">Validate</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="run" hidden>
+        <p class="lead">Generate inputs from the manifest's seed, execute on one backend, and inspect every tensor.</p>
+        <div class="form-row">
+          <label>Backend <select data-field="backend" data-backends="all"></select></label>
+          <div class="fault-fields"></div>
+          <button class="btn primary" data-action="run">Run</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="compare" hidden>
+        <p class="lead">Differential test: run a trusted reference and a candidate on the same inputs and compare every tensor. AIXRay names the first operation where they diverge.</p>
+        <div class="form-row">
+          <label>Reference <select data-field="reference" data-backends="all" data-default="cpu"></select></label>
+          <label>Candidate <select data-field="candidate" data-backends="all" data-default="cpu-fast"></select></label>
+          <label>atol <input data-field="atol" type="text" inputmode="decimal" placeholder="manifest" size="7"></label>
+          <label>rtol <input data-field="rtol" type="text" inputmode="decimal" placeholder="manifest" size="7"></label>
+          <label>Repeat <input data-field="repeat" type="number" min="1" max="20" value="1" size="3"></label>
+        </div>
+        <div class="form-row">
+          <div class="fault-fields"></div>
+          <button class="btn primary" data-action="compare">Compare</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="fuzz" hidden>
+        <p class="lead">Generate variants of the workload (boundary shapes, edge values, new seeds), compare each one, and shrink the first failure to a minimal reproducer.</p>
+        <div class="form-row">
+          <label>Reference <select data-field="reference" data-backends="all" data-default="cpu"></select></label>
+          <label>Candidate <select data-field="candidate" data-backends="all" data-default="cpu-fast"></select></label>
+          <label>Cases <input data-field="cases" type="number" min="1" max="5000" value="200"></label>
+          <label>Seed <input data-field="seed" type="number" min="0" value="0"></label>
+          <label>Max dim <input data-field="max_dim" type="number" min="1" max="512" value="32"></label>
+        </div>
+        <div class="form-row">
+          <label class="check"><input data-field="shapes" type="checkbox" checked> vary shapes</label>
+          <label class="check"><input data-field="values" type="checkbox" checked> vary values</label>
+          <div class="fault-fields"></div>
+          <button class="btn primary" data-action="fuzz">Fuzz</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="benchmark" hidden>
+        <p class="lead">Measure execution time with warm-up and repeated runs. Collect runs into a baseline and a current set to check for regressions; a definitive verdict needs at least 3 runs on each side.</p>
+        <div class="form-row">
+          <label>Backend <select data-field="backend" data-backends="all"></select></label>
+          <label>Warm-up <input data-field="warmup" type="number" min="0" max="1000" value="10"></label>
+          <label>Iterations <input data-field="iterations" type="number" min="1" max="10000" value="100"></label>
+          <div class="fault-fields"></div>
+          <button class="btn primary" data-action="benchmark">Benchmark</button>
+        </div>
+        <div class="sets">
+          <div class="set"><strong>Baseline</strong> <span id="baseline-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-baseline">Clear</button></div>
+          <div class="set"><strong>Current</strong> <span id="current-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-current">Clear</button></div>
+          <button class="btn" id="regression-btn" disabled>Check for regression</button>
+        </div>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="result" class="result"></div>
+    </section>
+  </main>
+
+  <dialog id="help-dialog">
+    <h2>Using AIXRay</h2>
+    <ol>
+      <li>Load an example or paste a manifest. The graph below the editor updates as you type.</li>
+      <li><strong>Validate</strong> finds schema, graph and contract errors; click a diagnostic to jump to its line.</li>
+      <li><strong>Run</strong> executes on one backend and shows statistics, histograms and checksums for every tensor.</li>
+      <li><strong>Compare</strong> runs a reference and a candidate. Choose the <em>mock</em> candidate to inject faults and watch AIXRay locate them.</li>
+      <li><strong>Fuzz</strong> searches for inputs and shapes that break the candidate; try <em>mock</em> with <em>remainder-bug</em> on the matmul example.</li>
+      <li><strong>Benchmark</strong> measures timing; add runs to Baseline and Current, then check for a regression.</li>
+    </ol>
+    <p class="muted">Every result can be downloaded as JSON or as a Markdown report. The <em>mock</em> backend is a test backend, not evidence of real device compatibility.</p>
+    <form method="dialog"><button class="btn primary">Close</button></form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

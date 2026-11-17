@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "name": "cycle",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "B",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "C",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "add",
+      "inputs": [
+        "A",
+        "C"
+      ],
+      "outputs": [
+        "B"
+      ]
+    },
+    {
+      "id": "op2",
+      "type": "relu",
+      "inputs": [
+        "B"
+      ],
+      "outputs": [
+        "C"
+      ]
+    }
+  ]
+}

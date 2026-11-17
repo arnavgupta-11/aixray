@@ -1,0 +1,14 @@
+name: Feature request
+description: A new operation, backend, check or report
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Problem, description: What are you trying to validate, debug or measure?}
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes: {label: Proposal}
+  - type: textarea
+    id: alternatives
+    attributes: {label: Alternatives considered}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "name": "remainder_bug_k1",
+  "seed": 0,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "B",
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "constant",
+        "value": 1
+      }
+    },
+    {
+      "id": "C",
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "matmul",
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "outputs": [
+        "C"
+      ]
+    }
+  ],
+  "outputs": [
+    "C"
+  ],
+  "checks": {
+    "atol": 1e-05,
+    "rtol": 0.0001
+  },
+  "description": "Minimized by aixray fuzz: a matmul whose K is not a multiple of 4 exposes the mock backend's remainder bug."
+}

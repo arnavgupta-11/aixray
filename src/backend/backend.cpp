@@ -1,6 +1,8 @@
 #include "aixray/backend.hpp"
 
 #include <algorithm>
+#include <stdexcept>
+#include <string>
 #include <unordered_set>
 
 namespace aixray {
@@ -23,7 +25,18 @@ std::vector<DType> BackendCapabilities::dtypes_for(OpType type) const {
 
 BackendRegistry BackendRegistry::with_builtin_backends() {
   BackendRegistry registry;
-  registry.add("cpu", [] { return make_cpu_backend(); });
+  auto no_options = [](const BackendOptions& options, const char* name) {
+    if (!options.empty()) {
+      throw std::invalid_argument(std::string("backend '") + name + "' takes no options, got '" +
+                                  options.begin()->first + "'");
+    }
+  };
+  registry.add("cpu", [no_options](const BackendOptions& o) { no_options(o, "cpu"); return make_cpu_backend(); });
+  registry.add("cpu-fast", [no_options](const BackendOptions& o) {
+    no_options(o, "cpu-fast");
+    return make_cpu_fast_backend();
+  });
+  registry.add("mock", [](const BackendOptions& o) { return make_mock_backend(o); });
   return registry;
 }
 
@@ -37,9 +50,9 @@ void BackendRegistry::add(std::string name, BackendFactory factory) {
   entries_.emplace_back(std::move(name), std::move(factory));
 }
 
-std::unique_ptr<Backend> BackendRegistry::create(std::string_view name) const {
+std::unique_ptr<Backend> BackendRegistry::create(std::string_view name, const BackendOptions& options) const {
   for (const auto& [entry_name, factory] : entries_) {
-    if (entry_name == name) return factory();
+    if (entry_name == name) return factory(options);
   }
   return nullptr;
 }

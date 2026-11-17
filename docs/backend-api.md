@@ -91,3 +91,48 @@ not execute untrusted code without isolation.
 Its correctness is checked against an independent NumPy implementation
 (`python/tests/test_cpu_reference.py`), operation by operation, to within
 four units in the last place.
+
+## Built-in candidate and test backends
+
+| Backend | Kind | Purpose |
+|---|---|---|
+| `cpu-fast` | candidate | Loops ordered for the cache (i-k-j matmul), arithmetic in the tensor dtype, one-pass layernorm variance. A realistic "optimized" implementation; it passes the examples within tolerance and fails on inputs where float accumulation or cancellation matters. |
+| `mock` | mock | Runs the reference kernels, then applies a fault chosen with options (`inject`, `target`, `magnitude`, `delay_us`). Declares f32-only, contiguous-only capabilities. Not evidence of compatibility with any real device. |
+
+## Backend options
+
+`BackendRegistry::create(name, options)` passes a string map to the factory.
+Factories throw `std::invalid_argument` for keys or values they do not accept;
+the CLI reports that as `AXR-410`. `cpu` and `cpu-fast` take no options.
+
+## Plugins
+
+A plugin is a shared library exporting four C functions (see
+[`include/aixray/plugin.hpp`](../include/aixray/plugin.hpp)):
+
+```cpp
+AIXRAY_PLUGIN_EXPORT int aixray_plugin_abi_version();            // return aixray::kPluginAbiVersion
+AIXRAY_PLUGIN_EXPORT const char* aixray_plugin_name();           // backend name, e.g. "example"
+AIXRAY_PLUGIN_EXPORT aixray::Backend* aixray_plugin_create(const aixray::BackendOptions*);
+AIXRAY_PLUGIN_EXPORT void aixray_plugin_destroy(aixray::Backend*);
+```
+
+```bash
+aixray backends --plugin=build/release/aixray_example_plugin.so
+aixray compare examples/valid/matmul_relu.json --candidate=example --plugin=build/release/aixray_example_plugin.so
+```
+
+- Plugins exchange C++ objects with AIXRay, so build them against the same
+  headers with the same compiler and standard library. A mismatched
+  `kPluginAbiVersion` is refused (`AXR-411`).
+- Plugins run in the AIXRay process with its privileges. AIXRay loads them
+  only when `--plugin` names them, never automatically and never from the web
+  app. Load only code you trust.
+- The library stays loaded for as long as any backend it created exists.
+- [`examples/plugins/example_backend.cpp`](../examples/plugins/example_backend.cpp)
+  is a complete plugin (matmul, add, relu; f32; contiguous) built as
+  `aixray_example_plugin.so`.
+
+A real GPU backend fits the same interface: copy inputs to the device in
+`execute()`, run the kernels in `workload.execution_order`, copy every tensor
+back, and declare its dtypes, layouts and memory limits in its capabilities.

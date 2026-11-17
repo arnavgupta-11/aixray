@@ -1,0 +1,37 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build and test
+        run: |
+          cmake --preset release -DAIXRAY_BUILD_TESTS=ON
+          cmake --build --preset release
+          ctest --preset release
+
+      - name: Package
+        run: |
+          name=aixray-${GITHUB_REF_NAME}-linux-x86_64
+          mkdir -p "$name/bin" "$name/plugins"
+          cp build/release/aixray "$name/bin/"
+          cp build/release/aixray_example_plugin.so "$name/plugins/"
+          cp -r python examples docs README.md LICENSE CHANGELOG.md "$name/"
+          tar czf "$name.tar.gz" "$name"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" aixray-*-linux-x86_64.tar.gz --title "AIXRay $GITHUB_REF_NAME" --notes-file CHANGELOG.md

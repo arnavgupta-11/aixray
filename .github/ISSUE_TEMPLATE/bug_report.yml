@@ -1,0 +1,22 @@
+name: Bug report
+description: AIXRay reports something wrong, crashes, or misses a problem
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: AIXRay version, description: Output of `aixray version`}
+    validations: {required: true}
+  - type: textarea
+    id: command
+    attributes: {label: Command, description: The exact command (every result file includes it as "reproduce"), render: shell}
+    validations: {required: true}
+  - type: textarea
+    id: manifest
+    attributes: {label: Manifest, description: The workload manifest, or a minimized one from `aixray fuzz`, render: json}
+  - type: textarea
+    id: expected
+    attributes: {label: Expected and actual behaviour}
+    validations: {required: true}
+  - type: textarea
+    id: environment
+    attributes: {label: Environment, description: OS, compiler and build type (the "environment" block of any result file)}

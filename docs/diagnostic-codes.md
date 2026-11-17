@@ -10,7 +10,8 @@ Each diagnostic has a **severity**:
 - **error** — the manifest cannot be used. `aixray validate` exits with 1.
 - **warning** — the manifest is usable but probably not what you meant.
   `aixray validate --strict` treats warnings as failures.
-- **info** — context only. No codes use this severity yet.
+- **info** — context: a finding that is neither good nor bad by itself
+  (where a divergence starts, a measured improvement).
 
 `aixray run` exits with 1 when any error is reported, including execution
 failures.
@@ -27,8 +28,8 @@ offending value, plus `expected`, `received` and a `hint` where useful.
 | `AXR-2xx` | Operations and graph structure | Implemented |
 | `AXR-3xx` | Operation contracts (shape, dtype, layout compatibility) | Implemented |
 | `AXR-4xx` | Backends and execution (capabilities, failures, output health) | Implemented |
-| `AXR-5xx` | Differential comparison and numerical checks | Reserved — Milestone 3 |
-| `AXR-6xx` | Benchmarking and regression analysis | Reserved — Milestone 5 |
+| `AXR-5xx` | Differential comparison and attribution | Implemented |
+| `AXR-6xx` | Benchmarking and regression analysis | Implemented |
 
 ## AXR-0xx: manifest structure
 
@@ -110,6 +111,37 @@ manifest itself is valid. Each diagnostic points at the operation.
 | `AXR-407` | error | Workload exceeds backend memory limit | One tensor, or all tensors together, need more memory than the backend allows. |
 | `AXR-408` | warning | Output contains NaN or infinity | After a successful run, an output tensor has non-finite values. Counts are in the message; inspect intermediates with `--output`. |
 | `AXR-409` | error | Tensor rank not supported by backend | A tensor's rank exceeds the backend's maximum. |
+| `AXR-410` | error | Invalid backend option | A backend rejected its options: an unknown fault name, a non-numeric magnitude, or options given to a backend that takes none (`cpu`, `cpu-fast`). |
+| `AXR-411` | error | Backend plugin could not be loaded | `--plugin` names a file that cannot be opened, lacks the required exported functions, reports an empty name, or was built for a different plugin ABI version. |
+
+## AXR-5xx: differential comparison
+
+Produced by `aixray compare` and `aixray fuzz`. An element matches when both
+values are NaN, both are the same infinity, or both are finite and
+`|candidate − reference| ≤ atol + rtol · |reference|`.
+
+| Code | Severity | Title | Reported when |
+|---|---|---|---|
+| `AXR-501` | error | Values differ beyond tolerance | Finite values of a computed tensor violate the tolerance. The message gives the count, the worst element's index and both values; `expected` states the rule, `received` the largest absolute and relative errors. |
+| `AXR-502` | error | NaN or infinity differs from reference | An element is NaN or infinite in one run but not the other (or the infinities have different signs). |
+| `AXR-503` | error | Runs used different inputs | An input tensor differs between the runs, so the outputs cannot be compared. Typically two run files from different seeds or manifests. |
+| `AXR-504` | error | Runs are not comparable | A run file does not match the manifest: a tensor is missing, or its shape, dtype or value count differs. |
+| `AXR-505` | error | Repeated runs gave different results | With `--repeat=N`, a backend produced different bits for the same inputs. The hint distinguishes backends that declare themselves deterministic. |
+| `AXR-506` | info | First divergent operation | Attribution: this operation's inputs match the reference but its output does not. This is a fact about where the difference starts, not about why. |
+| `AXR-507` | error | Result file cannot be used | A run or benchmark file cannot be read, is not JSON, has the wrong `format`, or records a failed run. |
+| `AXR-508` | info | Divergence could not be localized | The first divergent operation's inputs already differ, so the origin cannot be identified from the comparison. |
+
+## AXR-6xx: benchmarking and regression analysis
+
+| Code | Severity | Title | Reported when |
+|---|---|---|---|
+| `AXR-601` | warning | Possible performance regression | The median slowed down by at least the threshold, but either fewer than 3 independent runs per side were given (so run-to-run variation cannot be ruled out) or the change is within the measured noise. |
+| `AXR-602` | error | Performance regression | The median slowed down by at least the threshold, the change exceeds `noise-factor` × the between-run standard error, and each side has at least 3 independent runs. |
+| `AXR-603` | warning | Measurement conditions differ | Backend, compiler, build type, CPU, OS or AIXRay version differ between baseline and current. The timing change may come from that difference. |
+| `AXR-604` | error | Benchmarks measure different workloads | The workload fingerprints (tensors and operations, ignoring name and seed) differ. |
+| `AXR-605` | warning | High timing variance | The coefficient of variation of the measured iterations exceeds 10%. |
+| `AXR-606` | warning | Too few measured iterations | Fewer than 10 measured iterations. |
+| `AXR-607` | info | Performance improvement | The median sped up by at least the threshold, beyond the between-run noise, with at least 3 runs per side. |
 
 Graph checks (`AXR-206` to `AXR-212`) run only when the manifest has no
 structural errors, so one mistake does not cascade into many reports.
