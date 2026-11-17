@@ -1,66 +1,70 @@
 # Roadmap
 
-Planned as 8 phases of about 40 hours each. A milestone is only marked done
-when it meets its acceptance criteria.
+A milestone is marked done only when it meets its acceptance criteria.
 
-## Milestone 0: Repository foundation (done)
+| Milestone | Status |
+|---|---|
+| 0 Repository foundation | done |
+| 1 Workload representation | done |
+| 2 CPU execution and contracts | done |
+| 3 Differential testing | done |
+| 4 Fuzzing and minimization | done |
+| 5 Performance diagnostics | done |
+| 6 Accelerator extension | plugin interface done; real GPU backend pending hardware |
+| 7 Diagnostic reporting | done |
+| 8 Stabilization and release | done (v0.1.0) |
 
-- [x] CMake build with presets (`dev`, `release`, `asan`)
-- [x] GitHub Actions: GCC and Clang, Debug and Release, plus an ASan/UBSan job
-- [x] C++ project layout, Apache-2.0 license
-- [x] Initial documentation and design decisions
+## Milestone 0: Repository foundation
+- [x] CMake with `dev`, `release`, `asan` presets; Apache-2.0; layout; docs
+- [x] CI: GCC and Clang × Debug and Release, warnings as errors; sanitizer job
 
-## Milestone 1: Workload representation (done)
+## Milestone 1: Workload representation
+- [x] Tensor, operation and graph models; JSON manifest parser with positions
+- [x] Schema validation with stable codes; `aixray validate`
 
-- [x] Tensor model (dtype, layout, strides, overflow-safe sizes)
-- [x] Operation model (6 operations, arity, attributes)
-- [x] Graph representation and deterministic topological order
-- [x] JSON manifest parser with source positions
-- [x] Schema validation with stable diagnostic codes (`AXR-0xx` to `AXR-2xx`)
-- [x] `aixray validate` with text and JSON output
-
-## Milestone 2: CPU execution and contracts (done)
-
-- [x] Operation contracts and validator (`AXR-3xx`): dtypes, broadcasting, matmul shapes, layernorm parameters, output aliasing
-- [x] Backend interface, registry and capability checks (`AXR-4xx`)
-- [x] CPU tensor storage (aligned, strided) and reference kernels: add, multiply, matmul, relu, softmax, layernorm
-- [x] Deterministic, platform-independent input generation (`init`: uniform, normal, constant)
-- [x] Execution engine with per-tensor statistics, checksums and NaN/Inf detection
-- [x] `aixray run` (text, JSON, `--output` with all values), `aixray backends`, `validate --backend`
-- [x] Environment metadata in run reports
-- [x] Kernels cross-checked against NumPy, including 300 random graphs under ASan/UBSan
-
-Acceptance criteria: operations match trusted reference calculations (NumPy,
-≤ 4 ulp per operation); invalid contracts are rejected; unit tests pass;
-memory is managed safely (RAII, sanitizer builds clean).
+## Milestone 2: CPU execution and contracts
+- [x] Contract validator (`AXR-3xx`); backend interface and capability checks (`AXR-4xx`)
+- [x] Aligned strided host tensors; reference kernels for six operations
+- [x] Platform-independent seeded inputs; execution engine; `aixray run`
+- [x] Kernels cross-checked against NumPy within 4 ulp
 
 ## Milestone 3: Differential testing
-
-- [ ] Reference vs. candidate execution, tolerance comparison (`AXR-5xx`), reading `aixray.run.v1` files
-- [ ] NaN/Inf handling, error magnitudes, saved failing inputs
-- [ ] `aixray compare`, mock backend with failure injection
+- [x] Comparator with configurable atol/rtol and NaN/Inf rules (`AXR-5xx`)
+- [x] Failure attribution: first divergent operation, facts and hypotheses
+- [x] `cpu-fast` candidate and `mock` backend with six injectable faults
+- [x] Nondeterminism detection (`--repeat`); comparison of saved run files
+- [x] Failing cases saved with manifest, result, report and replay script
 
 ## Milestone 4: Fuzzing and minimization
-
-- [ ] Property-based generation (Python + Hypothesis) and edge cases
-- [ ] Deterministic replay, failure reduction, regression fixtures
+- [x] Deterministic shape and value mutation; invalid configurations classified
+- [x] Minimizer: graph pruning, dimension shrinking, value simplification
+- [x] Regression fixtures from minimized failures
+- [ ] Python Hypothesis strategies on top of the CLI (the C++ fuzzer covers the need today)
 
 ## Milestone 5: Performance diagnostics
-
-- [ ] Benchmark harness, environment metadata, baseline comparison (`AXR-6xx`)
-- [ ] Markdown and JSON reports
+- [x] Cold start, execution, end-to-end timing; memory; environment metadata
+- [x] Noise-aware regression detection across independent runs
+- [x] JSON and Markdown reports
 
 ## Milestone 6: Accelerator extension
+- [x] Backend plugin interface (`dlopen`, ABI version check) and example plugin
+- [ ] First real GPU backend (CUDA or ROCm) on accessible hardware
+- [ ] Device metadata collection; CPU/GPU comparison on real hardware
 
-- [ ] Backend plugin interface, one real accelerator backend, CPU/GPU comparison
+## Milestone 7: Diagnostic reporting
+- [x] Diagnostic categories, evidence, facts vs hypotheses, reproduction instructions
+- [x] Unknown causes reported as unknown
 
-## Release plan
+## Milestone 8: Stabilization
+- [x] Sanitizer builds, libFuzzer target, CLI error messages, documentation
+- [x] Web app; release v0.1.0
 
-| Version | Content |
-|---|---|
-| v0.1.0 | CPU workload validation and differential testing |
-| v0.2.0 | Property-based fuzzing and failure minimization |
-| v0.3.0 | Benchmarking and regression analysis |
-| v0.4.0 | Mock accelerator and backend plugin API |
-| v0.5.0 | First real accelerator integration |
-| v1.0.0 | Stable schema, backend API, documentation and test suite |
+## After v0.1.0
+
+- Real accelerator backend; device timing and memory metadata.
+- Batched matmul, convolution, reductions; scalars and zero-sized tensors (schema 1.1).
+- Cross-compiler differential testing; graph-level minimization across backends.
+- MLIR import; execution-trace ingestion for performance attribution.
+- Research question: can a unified workload-validation system identify the
+  layer responsible for an AI execution failure more accurately and
+  reproducibly than testing components independently?

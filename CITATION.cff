@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use AIXRay, please cite it as below."
+title: "AIXRay: Portable AI Workload Validation, Differential Testing, Fuzzing and Performance Regression Diagnosis"
+type: software
+authors:
+  - given-names: Arnav
+    family-names: Gupta
+version: 0.1.0
+date-released: 2026-11-17
+license: Apache-2.0
+repository-code: "https://github.com/arnavgupta-11/aixray"
+keywords:
+  - ai-systems
+  - differential-testing
+  - fuzzing
+  - performance-engineering
+  - tensor-computing

@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0",
+  "name": "mlp_block",
+  "description": "Two-layer perceptron head: matmul, bias add, ReLU, matmul, softmax.",
+  "seed": 7,
+  "tensors": [
+    {
+      "id": "X",
+      "shape": [
+        32,
+        64
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "W1",
+      "shape": [
+        64,
+        128
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 0,
+        "std": 0.125
+      }
+    },
+    {
+      "id": "B1",
+      "shape": [
+        32,
+        128
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "constant",
+        "value": 0.01
+      }
+    },
+    {
+      "id": "H0",
+      "shape": [
+        32,
+        128
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "H1",
+      "shape": [
+        32,
+        128
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "H",
+      "shape": [
+        32,
+        128
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "W2",
+      "shape": [
+        128,
+        10
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 0,
+        "std": 0.088
+      }
+    },
+    {
+      "id": "logits",
+      "shape": [
+        32,
+        10
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "probs",
+      "shape": [
+        32,
+        10
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "fc1",
+      "type": "matmul",
+      "inputs": [
+        "X",
+        "W1"
+      ],
+      "outputs": [
+        "H0"
+      ]
+    },
+    {
+      "id": "bias1",
+      "type": "add",
+      "inputs": [
+        "H0",
+        "B1"
+      ],
+      "outputs": [
+        "H1"
+      ]
+    },
+    {
+      "id": "act1",
+      "type": "relu",
+      "inputs": [
+        "H1"
+      ],
+      "outputs": [
+        "H"
+      ]
+    },
+    {
+      "id": "fc2",
+      "type": "matmul",
+      "inputs": [
+        "H",
+        "W2"
+      ],
+      "outputs": [
+        "logits"
+      ]
+    },
+    {
+      "id": "head",
+      "type": "softmax",
+      "inputs": [
+        "logits"
+      ],
+      "outputs": [
+        "probs"
+      ],
+      "attributes": {
+        "axis": -1
+      }
+    }
+  ],
+  "outputs": [
+    "probs"
+  ],
+  "checks": {
+    "atol": 1e-05,
+    "rtol": 0.0001
+  },
+  "requirements": {
+    "backends": [
+      "cpu",
+      "cpu-fast",
+      "mock"
+    ]
+  }
+}

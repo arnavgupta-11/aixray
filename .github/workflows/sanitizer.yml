@@ -33,3 +33,23 @@ jobs:
 
       - name: Test
         run: ctest --preset asan
+
+  libfuzzer:
+    name: clang / libFuzzer (JSON reader, 60 s)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build fuzz target
+        run: |
+          cmake -S . -B build/fuzz -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ \
+                -DAIXRAY_BUILD_FUZZERS=ON -DAIXRAY_SANITIZE=address,undefined -DAIXRAY_BUILD_TESTS=OFF
+          cmake --build build/fuzz --target aixray_json_fuzzer
+
+      - name: Fuzz
+        run: |
+          mkdir -p corpus && cp tests/fuzz/corpus/* corpus/
+          ./build/fuzz/aixray_json_fuzzer -max_total_time=60 -max_len=8192 corpus

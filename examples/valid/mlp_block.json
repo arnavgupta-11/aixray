@@ -158,7 +158,9 @@
   },
   "requirements": {
     "backends": [
-      "cpu"
+      "cpu",
+      "cpu-fast",
+      "mock"
     ]
   }
 }

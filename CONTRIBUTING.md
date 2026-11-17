@@ -26,6 +26,9 @@ ctest --preset asan
   severity of a released code. Add new codes at the end of their range, add
   them to `codes::all()`, and document them in `docs/diagnostic-codes.md`. A
   unit test fails if a code is undocumented.
+- **Bugs found by fuzzing**: save the minimized manifest in
+  `tests/regression/` and add a `regression.*` test.
+- **Web app**: keep it dependency-free; run `python/tests/test_ui_server.py`.
 - **Kernel changes** must keep `python/tests/test_cpu_reference.py` passing.
   Numerical changes alter checksums and need a release note.
 - **Schema changes** need an update to `docs/workload-schema.md` and, if they

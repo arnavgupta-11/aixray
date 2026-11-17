@@ -88,6 +88,27 @@ inline constexpr CodeInfo kExecutionFailed{"AXR-406", Severity::Error, "Backend 
 inline constexpr CodeInfo kMemoryLimit{"AXR-407", Severity::Error, "Workload exceeds backend memory limit"};
 inline constexpr CodeInfo kNonFiniteOutput{"AXR-408", Severity::Warning, "Output contains NaN or infinity"};
 inline constexpr CodeInfo kRankNotSupportedByBackend{"AXR-409", Severity::Error, "Tensor rank not supported by backend"};
+inline constexpr CodeInfo kInvalidBackendOption{"AXR-410", Severity::Error, "Invalid backend option"};
+inline constexpr CodeInfo kPluginLoadFailed{"AXR-411", Severity::Error, "Backend plugin could not be loaded"};
+
+// AXR-5xx: differential comparison
+inline constexpr CodeInfo kValueMismatch{"AXR-501", Severity::Error, "Values differ beyond tolerance"};
+inline constexpr CodeInfo kNonFiniteMismatch{"AXR-502", Severity::Error, "NaN or infinity differs from reference"};
+inline constexpr CodeInfo kInputsDiffer{"AXR-503", Severity::Error, "Runs used different inputs"};
+inline constexpr CodeInfo kRunsNotComparable{"AXR-504", Severity::Error, "Runs are not comparable"};
+inline constexpr CodeInfo kNondeterministic{"AXR-505", Severity::Error, "Repeated runs gave different results"};
+inline constexpr CodeInfo kDivergenceLocalized{"AXR-506", Severity::Info, "First divergent operation"};
+inline constexpr CodeInfo kInvalidResultFile{"AXR-507", Severity::Error, "Result file cannot be used"};
+inline constexpr CodeInfo kDivergenceUnknown{"AXR-508", Severity::Info, "Divergence could not be localized"};
+
+// AXR-6xx: benchmarking and regression analysis
+inline constexpr CodeInfo kPossibleRegression{"AXR-601", Severity::Warning, "Possible performance regression"};
+inline constexpr CodeInfo kRegression{"AXR-602", Severity::Error, "Performance regression"};
+inline constexpr CodeInfo kConditionsDiffer{"AXR-603", Severity::Warning, "Measurement conditions differ"};
+inline constexpr CodeInfo kWorkloadsDiffer{"AXR-604", Severity::Error, "Benchmarks measure different workloads"};
+inline constexpr CodeInfo kHighVariance{"AXR-605", Severity::Warning, "High timing variance"};
+inline constexpr CodeInfo kFewIterations{"AXR-606", Severity::Warning, "Too few measured iterations"};
+inline constexpr CodeInfo kImprovement{"AXR-607", Severity::Info, "Performance improvement"};
 
 // Every code defined above, in numeric order.
 std::span<const CodeInfo> all();

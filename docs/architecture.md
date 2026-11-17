@@ -1,85 +1,93 @@
 # Architecture
 
-AIXRay is a C++20 core library (`aixray_core`) with a thin command-line front
-end (`aixray`). Python tooling for property-based generation, orchestration
-and report analysis will sit on top of the CLI and, later, optional bindings.
+AIXRay is a C++20 core library (`aixray_core`), a command-line front end
+(`aixray`), and Python tooling: a local web app, an independent NumPy
+reference, and a port of the input generator.
 
 ## Pipeline
 
 ```text
-  Workload manifest (JSON)
-          |
-     JSON reader ............... src/core/json.cpp            implemented
-          |
-   Manifest parser ............. src/parser/                  implemented
-   (structure + graph checks)
-          |
-   Contract validator .......... src/validator/               implemented
-          |
-   Input generation ............ src/core/random.cpp          implemented (seeded)
-     Test generator ............ src/fuzzing/, python/        Milestone 4
-          |
-      Backend API .............. include/aixray/backend.hpp   implemented
-      /    |    \
-    CPU   Mock   GPU ........... src/backend/cpu              CPU implemented; mock M3, GPU M6
-      \    |    /
-   Execution engine ............ src/executor/                implemented
-          |
-  Differential comparator ...... src/comparison/              Milestone 3
-          |
-  Benchmark / regression ....... src/profiling/               Milestone 5
-          |
-  Diagnostics and reports ...... src/diagnostics/, src/reporting/  run reports implemented
+  manifest.json
+       │
+  JSON reader ─────────── src/core/json.cpp            positions, exact integers, duplicate keys
+       │
+  manifest parser ─────── src/parser/                   AXR-0xx..2xx; structure, then graph
+       │
+  contract validator ──── src/validator/                AXR-3xx; backend-independent operand rules
+       │
+  capability check ────── src/backend/backend.cpp       AXR-4xx; what a backend says it supports
+       │
+  input generator ─────── src/core/random.cpp           xoshiro256**, one stream per tensor
+       │
+  backends ────────────── src/backend/{cpu,mock}/       cpu, cpu-fast, mock; plugins via dlopen
+       │
+  execution engine ────── src/executor/                 allocate, fill, execute, output health
+       │
+       ├── comparator + attribution ── src/comparison/  AXR-5xx
+       ├── fuzzer + minimizer ──────── src/fuzzing/
+       └── benchmark + regression ──── src/profiling/   AXR-6xx
+       │
+  reports ─────────────── src/reporting/                aixray.*.v1 JSON, Markdown
+       │
+  CLI (src/cli/) ── web app (python/aixray/ui/)
 ```
 
-## Modules that exist today
+## Modules
 
 | Module | Files | Responsibility |
 |---|---|---|
-| JSON reader | `include/aixray/json.hpp`, `src/core/json.cpp` | Strict RFC 8259 parser. Every value keeps its line and column; integers keep their exact lexeme so 64-bit seeds survive. Nesting depth is capped at 128. |
-| Tensor model | `include/aixray/tensor.hpp`, `src/core/tensor.cpp` | `DType`, `Layout`, `TensorDescriptor`; overflow-checked element count and storage extent; row-major and overlap checks. Strides are in elements. |
-| Operation model | `include/aixray/operation.hpp`, `src/core/operation.cpp` | `OpType`, arity table, allowed attributes, defaults. |
-| Graph analysis | `include/aixray/graph.hpp`, `src/core/graph.cpp` | Deterministic topological order (Kahn's algorithm with a min-heap on declaration index), cycle detection, graph inputs and outputs. |
-| Workload | `include/aixray/workload.hpp` | Validated, immutable description of one workload. |
-| Manifest parser | `include/aixray/manifest.hpp`, `src/parser/manifest_parser.cpp` | Schema 1.0 rules. Structural phase collects every independent error; graph phase runs only on a structurally clean manifest so errors do not cascade. |
-| Diagnostics | `include/aixray/diagnostics.hpp`, `src/diagnostics/diagnostics.cpp` | Stable codes, severities, JSON Pointer + line/column locations, expected/received/hint, text and JSON rendering. |
-| Contract validator | `include/aixray/contract.hpp`, `src/validator/contract_validator.cpp` | Backend-independent operand rules (`AXR-3xx`): dtypes, broadcasting, matmul shapes, layernorm parameters, output overlap. |
-| Host tensors | `include/aixray/host_tensor.hpp`, `src/core/host_tensor.cpp` | 64-byte-aligned storage sized for the strides; logical (row-major) value access for any layout. |
-| Input generation | `include/aixray/random.hpp`, `src/core/random.cpp` | xoshiro256** with per-tensor streams; uniform, normal and constant initializers. |
-| Backend API | `include/aixray/backend.hpp`, `src/backend/backend.cpp` | `Backend`, `BackendCapabilities`, registry, capability checks (`AXR-402`–`AXR-409`). See [backend-api.md](backend-api.md). |
-| CPU backend | `include/aixray/cpu_kernels.hpp`, `src/backend/cpu/cpu_backend.cpp` | Reference kernels for all six operations, f32/f64, any strides, double accumulation. |
-| Execution engine | `include/aixray/execution.hpp`, `src/executor/execution_engine.cpp` | Validation → allocation → input generation → execute → output health check; per-tensor statistics and checksums. |
-| Run reports | `include/aixray/run_report.hpp`, `src/reporting/run_report.cpp` | `aixray.run.v1` JSON: workload, backend, environment, timing, diagnostics, per-tensor stats and values. |
-| Environment | `include/aixray/environment.hpp`, `src/core/environment.cpp` | Compiler, build type, OS, CPU model, thread count. |
-| CLI | `src/cli/main.cpp` | `validate`, `run`, `backends`, `version`, `help`. |
-| Python tooling | `python/aixray/` | NumPy reference for every operation and a port of the input generator, used to cross-check the C++ backend. |
+| JSON reader | `json.hpp`, `src/core/json.cpp` | Strict RFC 8259 parser; every value keeps line/column; integers keep their lexeme; depth limit 128 |
+| Tensor model | `tensor.hpp`, `src/core/tensor.cpp` | dtypes, layouts, element-based strides, overflow-checked sizes, row-major and overlap checks, input initializers |
+| Operation model | `operation.hpp`, `src/core/operation.cpp` | six operation types, arity, attributes |
+| Graph | `graph.hpp`, `src/core/graph.cpp` | deterministic topological order, cycle detection, inputs/outputs |
+| Manifest parser / writer | `manifest.hpp`, `manifest_writer.hpp`, `src/parser/` | schema 1.0 rules; serialization and workload fingerprints |
+| Diagnostics | `diagnostics.hpp`, `src/diagnostics/` | 69 stable codes, severities, JSON Pointer + line/column, expected/received/hint |
+| Contracts | `contract.hpp`, `src/validator/` | broadcasting, matmul shapes, normalization parameters, dtype rules, output aliasing |
+| Host tensors | `host_tensor.hpp`, `src/core/host_tensor.cpp` | 64-byte-aligned storage sized for the strides; logical value access |
+| Random inputs | `random.hpp`, `src/core/random.cpp` | platform-independent generator; uniform, normal, constant |
+| Backend API | `backend.hpp`, `plugin.hpp`, `src/backend/backend.cpp`, `plugin_loader.cpp` | `Backend`, capabilities, options, registry, capability checks, plugin ABI |
+| CPU backends | `cpu_kernels.hpp`, `src/backend/cpu/` | `cpu` reference kernels (double accumulation); `cpu-fast` candidate |
+| Mock backend | `src/backend/mock/` | reference kernels + injected faults |
+| Execution engine | `execution.hpp`, `src/executor/` | validation → allocation → inputs → execute → NaN/Inf check; stats and checksums |
+| Comparison | `comparison.hpp`, `src/comparison/` | tolerance rule, per-tensor errors, attribution (facts, hypotheses), repeated runs, run files |
+| Fuzzing | `fuzzing.hpp`, `src/fuzzing/` | deterministic shape/value mutation, classification, minimization |
+| Benchmarking | `benchmark.hpp`, `src/profiling/` | cold start/execution/end-to-end timing, memory, statistics, regression verdicts |
+| Reports | `run_report.hpp`, `report.hpp`, `src/reporting/` | JSON documents and Markdown rendering |
+| Environment | `environment.hpp`, `src/core/environment.cpp` | compiler, build type, OS, CPU, threads |
+| CLI | `src/cli/main.cpp` | eight commands |
+| Python | `python/aixray/` | web app (`ui/`), NumPy reference, generator port |
+
+## Result documents
+
+| Format | Written by | Contents |
+|---|---|---|
+| `aixray.validate.v1` | `validate --format=json` | validity, diagnostics, workload summary |
+| `aixray.run.v1` | `run --output` / `--format=json` | backend, environment, timing, diagnostics, per-tensor stats and values |
+| `aixray.compare.v1` | `compare` | tolerance, per-tensor errors, attribution, diagnostics, reproduce |
+| `aixray.fuzz.v1` | `fuzz` | options, counts, invalid codes, failures, minimized manifest |
+| `aixray.benchmark.v1` | `benchmark` | statistics, samples, memory, environment, fingerprint |
+| `aixray.regression.v1` | `regression` | medians, change, noise method, verdict, conditions, recommendations |
+| `aixray.backends.v1` | `backends --format=json` | capabilities |
 
 ## Design rules
 
-- **Validation never throws for bad input.** Every user-facing problem is a
-  `Diagnostic` with a stable code. Exceptions are reserved for programming
-  errors.
-- **Facts, not guesses.** Diagnostics state what was expected and what was
-  found. Hints are labelled as hints. Later diagnostic layers must report
-  "unknown" rather than invent a root cause.
-- **Deterministic output.** The same manifest always yields the same
-  diagnostics in the same order and the same execution order.
-- **No hidden dependencies in the core.** The core library uses only the C++
-  standard library. Test-only dependencies (GoogleTest; NumPy and pytest for
-  the cross-check) are optional at build time.
 - **Validate before executing.** A backend never sees a workload that failed
   manifest, contract or capability checks.
-- **Modules are added when they have code.** Directories in the planned layout
-  are created by the milestone that fills them.
+- **Facts, not guesses.** Diagnostics state what was expected and found.
+  Attribution reports where a divergence starts as a fact; causes are listed
+  separately as unverified hypotheses, and "unknown" is a valid answer.
+- **Deterministic and reproducible.** Same manifest, same seed → same inputs,
+  same diagnostics, same execution order, same checksums. Every result carries
+  the command that reproduces it.
+- **Conservative about performance.** No regression verdict without evidence
+  that the change exceeds run-to-run noise.
+- **No hidden dependencies.** The core uses only the C++ standard library
+  (plus `dl` for plugins). GoogleTest, NumPy and pytest are test-only.
 
-## Exit codes (CLI)
+## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success. For `validate`: no errors (and no warnings with `--strict`). |
-| 1 | The input has error diagnostics (or warnings with `--strict`), or execution failed. |
-| 2 | Command-line usage error, or an output file could not be written. |
-
-## Decisions
-
-Recorded in [design-decisions/](design-decisions/).
+| 0 | Success |
+| 1 | A problem was found (or a warning with `--strict`) |
+| 2 | Usage error, or an output file could not be written |
