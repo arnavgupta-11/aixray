@@ -22,7 +22,11 @@ add_executable(aixray_unit_tests
   unit/test_tensor.cpp
   unit/test_graph.cpp
   unit/test_manifest_parser.cpp
-  unit/test_diagnostic_codes.cpp)
+  unit/test_diagnostic_codes.cpp
+  unit/test_contracts.cpp
+  unit/test_random.cpp
+  unit/test_cpu_backend.cpp
+  unit/test_execution.cpp)
 target_link_libraries(aixray_unit_tests PRIVATE aixray_core GTest::gtest_main)
 target_compile_definitions(aixray_unit_tests PRIVATE AIXRAY_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 if(NOT MSVC)
@@ -61,6 +65,31 @@ add_test(NAME cli.json_output
           -DMANIFEST=${PROJECT_SOURCE_DIR}/examples/invalid/AXR-210_cycle.json
           -DEXTRA_ARGS=--format=json -DEXPECT_EXIT=1 -DEXPECT_CODE=AXR-210
           -DEXPECT_TEXT=\"valid\":false -P ${_run_cli})
+foreach(_manifest IN LISTS _valid_manifests)
+  get_filename_component(_name ${_manifest} NAME_WE)
+  add_test(NAME cli.run.${_name}
+    COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_manifest}
+            -DCOMMAND=run -DEXPECT_EXIT=0 -DEXPECT_TEXT=checksum -P ${_run_cli})
+endforeach()
+add_test(NAME cli.run_unknown_backend
+  COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray>
+          -DMANIFEST=${PROJECT_SOURCE_DIR}/examples/valid/matmul_relu.json
+          -DCOMMAND=run -DEXTRA_ARGS=--backend=nope -DEXPECT_EXIT=1 -DEXPECT_CODE=AXR-401 -P ${_run_cli})
+
+# Cross-check of the CPU backend against NumPy (needs Python 3 with numpy and pytest).
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  execute_process(COMMAND ${Python3_EXECUTABLE} -c "import numpy, pytest"
+                  RESULT_VARIABLE _py_deps OUTPUT_QUIET ERROR_QUIET)
+  if(_py_deps EQUAL 0)
+    add_test(NAME python.cpu_reference
+      COMMAND ${Python3_EXECUTABLE} -m pytest -q -p no:cacheprovider ${PROJECT_SOURCE_DIR}/python/tests)
+    set_tests_properties(python.cpu_reference PROPERTIES ENVIRONMENT "AIXRAY_EXE=$<TARGET_FILE:aixray>")
+  else()
+    message(STATUS "AIXRay: numpy/pytest not found; skipping the NumPy cross-check test")
+  endif()
+endif()
+
 add_test(NAME cli.missing_file
   COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray>
           -DMANIFEST=${PROJECT_SOURCE_DIR}/examples/does_not_exist.json

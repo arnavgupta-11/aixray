@@ -23,10 +23,14 @@ std::span<const CodeInfo> all() {
       kUnsupportedSchema, kUnknownField, kDuplicateKey, kInvalidValue, kEmptyList,
       kInvalidTensorId, kDuplicateTensorId, kInvalidRank, kInvalidDimension, kUnknownDType,
       kUnknownLayout, kStridesRankMismatch, kInvalidStride, kLayoutStrideMismatch,
-      kTensorTooLarge, kStridesMayOverlap,
+      kTensorTooLarge, kStridesMayOverlap, kInvalidInit, kInitIgnored,
       kInvalidOpId, kDuplicateOpId, kUnsupportedOp, kWrongInputCount, kWrongOutputCount,
       kUnknownTensor, kMultipleProducers, kInPlaceOperation, kInvalidAttribute, kCycle,
       kUnusedTensor, kOutputNotProduced,
+      kDTypeMismatch, kDTypeNotSupportedByOp, kOutputShapeMismatch, kNotBroadcastable, kRankNotSupportedByOp,
+      kInnerDimMismatch, kNormParamShape, kOutputMayOverlap,
+      kUnknownBackend, kOpNotSupportedByBackend, kDTypeNotSupportedByBackend, kLayoutNotSupportedByBackend,
+      kBackendNotAllowed, kExecutionFailed, kMemoryLimit, kNonFiniteOutput, kRankNotSupportedByBackend,
   };
   return kAll;
 }

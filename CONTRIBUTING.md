@@ -3,7 +3,9 @@
 ## Build and test
 
 Requirements: Linux, CMake ≥ 3.21, Ninja, and GCC ≥ 12 or Clang ≥ 16.
-GoogleTest is fetched automatically if it is not installed.
+GoogleTest is fetched automatically if it is not installed. The NumPy
+cross-check test runs when Python 3 with `numpy` and `pytest` is available
+(`pip install numpy pytest`).
 
 ```bash
 cmake --preset dev          # Debug, warnings as errors
@@ -24,6 +26,8 @@ ctest --preset asan
   severity of a released code. Add new codes at the end of their range, add
   them to `codes::all()`, and document them in `docs/diagnostic-codes.md`. A
   unit test fails if a code is undocumented.
+- **Kernel changes** must keep `python/tests/test_cpu_reference.py` passing.
+  Numerical changes alter checksums and need a release note.
 - **Schema changes** need an update to `docs/workload-schema.md` and, if they
   restrict or reinterpret existing manifests, a new `schema_version`.
 - **Design decisions** that are hard to reverse get a short record in

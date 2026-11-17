@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "name": "bad_init",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32",
+      "init": {
+        "distribution": "uniform",
+        "low": 1,
+        "high": -1
+      }
+    },
+    {
+      "id": "B",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "relu",
+      "inputs": [
+        "A"
+      ],
+      "outputs": [
+        "B"
+      ]
+    }
+  ]
+}

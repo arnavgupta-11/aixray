@@ -12,6 +12,8 @@
 #include <string_view>
 #include <vector>
 
+#include "aixray/json.hpp"
+
 namespace aixray {
 
 enum class DType { F16, BF16, F32, F64, I8, I32, I64, Bool };
@@ -52,12 +54,31 @@ bool is_row_major(std::span<const std::int64_t> shape, std::span<const std::int6
 bool provably_non_overlapping(std::span<const std::int64_t> shape,
                               std::span<const std::int64_t> strides);
 
+// How a graph input is filled with values. Values are generated in logical
+// row-major order, so the same tensor with a different layout gets the same
+// logical values.
+enum class InitKind { Uniform, Normal, Constant };
+
+std::string_view to_string(InitKind kind);
+
+struct InitSpec {
+  InitKind kind = InitKind::Uniform;
+  double low = -1.0;   // uniform: [low, high)
+  double high = 1.0;
+  double mean = 0.0;   // normal
+  double stddev = 1.0;
+  double value = 0.0;  // constant
+};
+
 struct TensorDescriptor {
   std::string id;
   std::vector<std::int64_t> shape;
   DType dtype = DType::F32;
   Layout layout = Layout::Contiguous;
   std::vector<std::int64_t> strides;
+  InitSpec init;              // used only when the tensor is a graph input
+  bool init_declared = false;
+  json::SourcePos source;     // position of the tensor object in the manifest
 
   std::size_t rank() const { return shape.size(); }
 };

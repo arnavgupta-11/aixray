@@ -128,6 +128,15 @@ bool provably_non_overlapping(std::span<const std::int64_t> shape,
   return true;
 }
 
+std::string_view to_string(InitKind kind) {
+  switch (kind) {
+    case InitKind::Uniform: return "uniform";
+    case InitKind::Normal: return "normal";
+    case InitKind::Constant: return "constant";
+  }
+  return "unknown";
+}
+
 std::string format_shape(std::span<const std::int64_t> dims) {
   std::string out = "[";
   for (std::size_t i = 0; i < dims.size(); ++i) {

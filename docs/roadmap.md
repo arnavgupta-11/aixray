@@ -10,7 +10,7 @@ when it meets its acceptance criteria.
 - [x] C++ project layout, Apache-2.0 license
 - [x] Initial documentation and design decisions
 
-## Milestone 1: Workload representation (in progress)
+## Milestone 1: Workload representation (done)
 
 - [x] Tensor model (dtype, layout, strides, overflow-safe sizes)
 - [x] Operation model (6 operations, arity, attributes)
@@ -18,19 +18,25 @@ when it meets its acceptance criteria.
 - [x] JSON manifest parser with source positions
 - [x] Schema validation with stable diagnostic codes (`AXR-0xx` to `AXR-2xx`)
 - [x] `aixray validate` with text and JSON output
-- [ ] Shape-generating fixtures for later fuzzing (moves to Milestone 4 if not needed earlier)
 
-## Milestone 2: CPU execution and contracts
+## Milestone 2: CPU execution and contracts (done)
 
-- [ ] Operation contracts and validator (`AXR-3xx`): shapes, dtypes, layouts, aliasing
-- [ ] Backend interface and capability reporting (`AXR-4xx`)
-- [ ] CPU tensor storage and reference kernels: add, multiply, matmul, relu, softmax, layernorm
-- [ ] Execution engine
-- [ ] `aixray run`
+- [x] Operation contracts and validator (`AXR-3xx`): dtypes, broadcasting, matmul shapes, layernorm parameters, output aliasing
+- [x] Backend interface, registry and capability checks (`AXR-4xx`)
+- [x] CPU tensor storage (aligned, strided) and reference kernels: add, multiply, matmul, relu, softmax, layernorm
+- [x] Deterministic, platform-independent input generation (`init`: uniform, normal, constant)
+- [x] Execution engine with per-tensor statistics, checksums and NaN/Inf detection
+- [x] `aixray run` (text, JSON, `--output` with all values), `aixray backends`, `validate --backend`
+- [x] Environment metadata in run reports
+- [x] Kernels cross-checked against NumPy, including 300 random graphs under ASan/UBSan
+
+Acceptance criteria: operations match trusted reference calculations (NumPy,
+≤ 4 ulp per operation); invalid contracts are rejected; unit tests pass;
+memory is managed safely (RAII, sanitizer builds clean).
 
 ## Milestone 3: Differential testing
 
-- [ ] Reference vs. candidate execution, tolerance comparison (`AXR-5xx`)
+- [ ] Reference vs. candidate execution, tolerance comparison (`AXR-5xx`), reading `aixray.run.v1` files
 - [ ] NaN/Inf handling, error magnitudes, saved failing inputs
 - [ ] `aixray compare`, mock backend with failure injection
 

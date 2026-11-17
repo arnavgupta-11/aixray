@@ -1,4 +1,5 @@
-# Runs `aixray validate <MANIFEST> [EXTRA_ARGS]` and checks its exit code and output.
+# Runs `aixray <COMMAND> <MANIFEST> [EXTRA_ARGS]` and checks its exit code and output.
+#   COMMAND      subcommand (optional, default: validate)
 #   AIXRAY_EXE   path to the aixray executable (required)
 #   MANIFEST     manifest to validate (required)
 #   EXPECT_EXIT  expected exit code (required)
@@ -6,7 +7,10 @@
 #   EXPECT_TEXT  other text that must appear in the output (optional)
 #   EXTRA_ARGS   one extra command-line argument (optional)
 
-set(_args validate ${MANIFEST})
+if(NOT DEFINED COMMAND)
+  set(COMMAND validate)
+endif()
+set(_args ${COMMAND} ${MANIFEST})
 if(DEFINED EXTRA_ARGS)
   list(APPEND _args ${EXTRA_ARGS})
 endif()
