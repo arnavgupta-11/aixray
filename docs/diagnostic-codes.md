@@ -12,6 +12,9 @@ Each diagnostic has a **severity**:
   `aixray validate --strict` treats warnings as failures.
 - **info** — context only. No codes use this severity yet.
 
+`aixray run` exits with 1 when any error is reported, including execution
+failures.
+
 A diagnostic also records the JSON Pointer (`at:`) and line/column of the
 offending value, plus `expected`, `received` and a `hint` where useful.
 
@@ -22,8 +25,8 @@ offending value, plus `expected`, `received` and a `hint` where useful.
 | `AXR-0xx` | Manifest file and document structure | Implemented |
 | `AXR-1xx` | Tensor descriptors | Implemented |
 | `AXR-2xx` | Operations and graph structure | Implemented |
-| `AXR-3xx` | Operation contracts (shape, dtype, layout compatibility) | Reserved — Milestone 2 |
-| `AXR-4xx` | Backends (registration, capabilities, execution) | Reserved — Milestone 2/6 |
+| `AXR-3xx` | Operation contracts (shape, dtype, layout compatibility) | Implemented |
+| `AXR-4xx` | Backends and execution (capabilities, failures, output health) | Implemented |
 | `AXR-5xx` | Differential comparison and numerical checks | Reserved — Milestone 3 |
 | `AXR-6xx` | Benchmarking and regression analysis | Reserved — Milestone 5 |
 
@@ -57,6 +60,8 @@ offending value, plus `expected`, `received` and a `hint` where useful.
 | `AXR-109` | error | Layout and strides disagree | `layout` is `contiguous` but `strides` are not row-major, or `layout` is `strided` but no `strides` are given. |
 | `AXR-110` | error | Tensor size overflows 64 bits | The element count, byte size, or storage reachable through the strides does not fit in a signed 64-bit integer. |
 | `AXR-111` | warning | Strides may make elements overlap | The strides could map two different indices to the same memory element. The check is conservative: it never misses an overlap, but can flag unusual layouts that do not actually overlap. |
+| `AXR-112` | error | Invalid input initializer | `init` has an unknown `distribution`, a parameter that distribution does not take, a non-numeric parameter, `low >= high` for uniform, or `std <= 0` for normal. |
+| `AXR-113` | warning | Initializer on a computed tensor is ignored | A tensor written by an operation has an `init`. Only graph inputs are initialized. |
 
 ## AXR-2xx: operations and graph
 
@@ -74,6 +79,37 @@ offending value, plus `expected`, `received` and a `hint` where useful.
 | `AXR-210` | error | Dependency cycle | Operations cannot be ordered. The message lists every operation that is part of, or depends on, the cycle. |
 | `AXR-211` | warning | Tensor is never used | A declared tensor is not read or written by any operation. |
 | `AXR-212` | error | Declared output is not produced | An entry in `outputs` is a tensor no operation writes (for example, a graph input). |
+
+## AXR-3xx: operation contracts
+
+Contracts are backend-independent rules about an operation's operands. They
+are checked by `aixray validate` and before every `aixray run`, after the
+manifest itself is valid. Each diagnostic points at the operation.
+
+| Code | Severity | Title | Reported when |
+|---|---|---|---|
+| `AXR-301` | error | Operand data types differ | The inputs and output of one operation do not all have the same dtype. There is no implicit type promotion. |
+| `AXR-302` | error | Data type not valid for operation | `bool` for any operation, or a non-floating dtype for `softmax` or `layernorm`. |
+| `AXR-303` | error | Output shape does not match operation result | The declared output shape differs from the shape the operation produces (the broadcast shape, `[M, N]` for matmul, or the input shape). |
+| `AXR-304` | error | Operand shapes cannot be broadcast | `add`/`multiply` inputs are not compatible under NumPy broadcasting: right-aligned dimensions must be equal or 1. |
+| `AXR-305` | error | Operand rank not valid for operation | A `matmul` input is not 2-dimensional. |
+| `AXR-306` | error | MatMul inner dimensions differ | `[M, K] x [K', N]` with `K != K'`. |
+| `AXR-307` | error | Normalization parameter has the wrong shape | A `layernorm` gamma or beta is not 1-D with the size of the normalized axis. |
+| `AXR-308` | error | Output tensor strides may overlap | An operation writes a tensor whose strides may alias elements. Overlapping views are only allowed as inputs (see `AXR-111`). |
+
+## AXR-4xx: backends and execution
+
+| Code | Severity | Title | Reported when |
+|---|---|---|---|
+| `AXR-401` | error | Unknown backend | `--backend` names a backend that is not compiled into this build. `aixray backends` lists them. |
+| `AXR-402` | error | Operation not supported by backend | The backend does not implement an operation type used by the workload. |
+| `AXR-403` | error | Data type not supported by backend | The backend implements the operation, but not for this dtype. The CPU reference backend supports `f32` and `f64`. |
+| `AXR-404` | error | Layout not supported by backend | The backend requires contiguous tensors and a tensor is strided. |
+| `AXR-405` | error | Backend excluded by workload requirements | The manifest's `requirements.backends` does not include the selected backend. |
+| `AXR-406` | error | Backend execution failed | The backend reported a failure or threw while executing. The message names the operation when known. This is a backend fault, not a manifest error. |
+| `AXR-407` | error | Workload exceeds backend memory limit | One tensor, or all tensors together, need more memory than the backend allows. |
+| `AXR-408` | warning | Output contains NaN or infinity | After a successful run, an output tensor has non-finite values. Counts are in the message; inspect intermediates with `--output`. |
+| `AXR-409` | error | Tensor rank not supported by backend | A tensor's rank exceeds the backend's maximum. |
 
 Graph checks (`AXR-206` to `AXR-212`) run only when the manifest has no
 structural errors, so one mistake does not cascade into many reports.

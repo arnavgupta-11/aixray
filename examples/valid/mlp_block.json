@@ -18,7 +18,12 @@
         64,
         128
       ],
-      "dtype": "f32"
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 0,
+        "std": 0.125
+      }
     },
     {
       "id": "B1",
@@ -26,7 +31,11 @@
         32,
         128
       ],
-      "dtype": "f32"
+      "dtype": "f32",
+      "init": {
+        "distribution": "constant",
+        "value": 0.01
+      }
     },
     {
       "id": "H0",
@@ -58,7 +67,12 @@
         128,
         10
       ],
-      "dtype": "f32"
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 0,
+        "std": 0.088
+      }
     },
     {
       "id": "logits",

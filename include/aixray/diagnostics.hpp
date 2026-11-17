@@ -51,6 +51,8 @@ inline constexpr CodeInfo kInvalidStride{"AXR-108", Severity::Error, "Invalid st
 inline constexpr CodeInfo kLayoutStrideMismatch{"AXR-109", Severity::Error, "Layout and strides disagree"};
 inline constexpr CodeInfo kTensorTooLarge{"AXR-110", Severity::Error, "Tensor size overflows 64 bits"};
 inline constexpr CodeInfo kStridesMayOverlap{"AXR-111", Severity::Warning, "Strides may make elements overlap"};
+inline constexpr CodeInfo kInvalidInit{"AXR-112", Severity::Error, "Invalid input initializer"};
+inline constexpr CodeInfo kInitIgnored{"AXR-113", Severity::Warning, "Initializer on a computed tensor is ignored"};
 
 // AXR-2xx: operations and graph structure
 inline constexpr CodeInfo kInvalidOpId{"AXR-201", Severity::Error, "Invalid operation id"};
@@ -65,6 +67,27 @@ inline constexpr CodeInfo kInvalidAttribute{"AXR-209", Severity::Error, "Invalid
 inline constexpr CodeInfo kCycle{"AXR-210", Severity::Error, "Dependency cycle"};
 inline constexpr CodeInfo kUnusedTensor{"AXR-211", Severity::Warning, "Tensor is never used"};
 inline constexpr CodeInfo kOutputNotProduced{"AXR-212", Severity::Error, "Declared output is not produced"};
+
+// AXR-3xx: operation contracts (backend-independent operand compatibility)
+inline constexpr CodeInfo kDTypeMismatch{"AXR-301", Severity::Error, "Operand data types differ"};
+inline constexpr CodeInfo kDTypeNotSupportedByOp{"AXR-302", Severity::Error, "Data type not valid for operation"};
+inline constexpr CodeInfo kOutputShapeMismatch{"AXR-303", Severity::Error, "Output shape does not match operation result"};
+inline constexpr CodeInfo kNotBroadcastable{"AXR-304", Severity::Error, "Operand shapes cannot be broadcast"};
+inline constexpr CodeInfo kRankNotSupportedByOp{"AXR-305", Severity::Error, "Operand rank not valid for operation"};
+inline constexpr CodeInfo kInnerDimMismatch{"AXR-306", Severity::Error, "MatMul inner dimensions differ"};
+inline constexpr CodeInfo kNormParamShape{"AXR-307", Severity::Error, "Normalization parameter has the wrong shape"};
+inline constexpr CodeInfo kOutputMayOverlap{"AXR-308", Severity::Error, "Output tensor strides may overlap"};
+
+// AXR-4xx: backends and execution
+inline constexpr CodeInfo kUnknownBackend{"AXR-401", Severity::Error, "Unknown backend"};
+inline constexpr CodeInfo kOpNotSupportedByBackend{"AXR-402", Severity::Error, "Operation not supported by backend"};
+inline constexpr CodeInfo kDTypeNotSupportedByBackend{"AXR-403", Severity::Error, "Data type not supported by backend"};
+inline constexpr CodeInfo kLayoutNotSupportedByBackend{"AXR-404", Severity::Error, "Layout not supported by backend"};
+inline constexpr CodeInfo kBackendNotAllowed{"AXR-405", Severity::Error, "Backend excluded by workload requirements"};
+inline constexpr CodeInfo kExecutionFailed{"AXR-406", Severity::Error, "Backend execution failed"};
+inline constexpr CodeInfo kMemoryLimit{"AXR-407", Severity::Error, "Workload exceeds backend memory limit"};
+inline constexpr CodeInfo kNonFiniteOutput{"AXR-408", Severity::Warning, "Output contains NaN or infinity"};
+inline constexpr CodeInfo kRankNotSupportedByBackend{"AXR-409", Severity::Error, "Tensor rank not supported by backend"};
 
 // Every code defined above, in numeric order.
 std::span<const CodeInfo> all();
@@ -93,6 +116,7 @@ class Diagnostics {
   const std::vector<Diagnostic>& items() const { return items_; }
   std::size_t count(Severity severity) const;
   bool has_errors() const { return count(Severity::Error) > 0; }
+  void append(const std::vector<Diagnostic>& other) { items_.insert(items_.end(), other.begin(), other.end()); }
 
  private:
   std::vector<Diagnostic> items_;

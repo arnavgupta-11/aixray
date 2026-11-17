@@ -22,7 +22,7 @@ using json::Value;
 
 constexpr std::array<std::string_view, 9> kTopLevelKeys{
     "schema_version", "name", "description", "seed", "tensors", "operations", "outputs", "checks", "requirements"};
-constexpr std::array<std::string_view, 5> kTensorKeys{"id", "shape", "dtype", "layout", "strides"};
+constexpr std::array<std::string_view, 6> kTensorKeys{"id", "shape", "dtype", "layout", "strides", "init"};
 constexpr std::array<std::string_view, 5> kOperationKeys{"id", "type", "inputs", "outputs", "attributes"};
 constexpr std::array<std::string_view, 2> kCheckKeys{"atol", "rtol"};
 constexpr std::array<std::string_view, 1> kRequirementKeys{"backends"};
@@ -146,6 +146,7 @@ class Reader {
   std::optional<std::vector<std::string>> string_list(const Value& v, const std::string& path);
 
   std::optional<TensorDescriptor> read_tensor(const Value& v, const std::string& path);
+  std::optional<InitSpec> read_init(const Value& v, const std::string& path);
   std::optional<Operation> read_operation(const Value& v, const std::string& path);
   void read_attributes(const Value& v, const std::string& path, Operation& op, bool& ok);
   void read_checks(const Value& v, Tolerance& tolerance);
@@ -244,6 +245,7 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   check_members(v, path, kTensorKeys);
 
   TensorDescriptor t;
+  t.source = v.pos;
   bool ok = true;
 
   if (const Value* id = field(v, "id", Type::String, path, true)) {
@@ -331,6 +333,17 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   const Value* strides = field(v, "strides", Type::Array, path, false);
   if (strides == nullptr && v.find("strides") != nullptr) ok = false;
 
+  if (const Value* init = field(v, "init", Type::Object, path, false)) {
+    if (auto spec = read_init(*init, child(path, "init"))) {
+      t.init = *spec;
+      t.init_declared = true;
+    } else {
+      ok = false;
+    }
+  } else if (v.find("init") != nullptr) {
+    ok = false;
+  }
+
   if (!ok) return std::nullopt;
 
   // Size checks need a complete, valid shape.
@@ -409,6 +422,85 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   return t;
 }
 
+std::optional<InitSpec> Reader::read_init(const Value& v, const std::string& path) {
+  const Value* kind = field(v, "distribution", Type::String, path, true);
+  if (kind == nullptr) return std::nullopt;
+
+  static constexpr std::array<std::string_view, 3> kKinds{"uniform", "normal", "constant"};
+  static constexpr std::array<std::string_view, 3> kUniformKeys{"distribution", "low", "high"};
+  static constexpr std::array<std::string_view, 3> kNormalKeys{"distribution", "mean", "std"};
+  static constexpr std::array<std::string_view, 2> kConstantKeys{"distribution", "value"};
+
+  InitSpec spec;
+  std::span<const std::string_view> keys;
+  if (kind->text == "uniform") {
+    spec.kind = InitKind::Uniform;
+    keys = kUniformKeys;
+  } else if (kind->text == "normal") {
+    spec.kind = InitKind::Normal;
+    keys = kNormalKeys;
+  } else if (kind->text == "constant") {
+    spec.kind = InitKind::Constant;
+    keys = kConstantKeys;
+  } else {
+    auto& d = diag_.report(codes::kInvalidInit, "Unknown distribution " + json::quote(kind->text),
+                           child(path, "distribution"), kind->pos);
+    d.expected = to_strings(kKinds);
+    d.received = {kind->text};
+    return std::nullopt;
+  }
+
+  bool ok = true;
+  for (std::size_t i = 0; i < v.keys.size(); ++i) {
+    const std::string& key = v.keys[i];
+    bool duplicate = false;
+    for (std::size_t j = 0; j < i; ++j) duplicate = duplicate || v.keys[j] == key;
+    if (duplicate) {
+      diag_.report(codes::kDuplicateKey, "Key " + squote(key) + " appears more than once", child(path, key), v.key_pos[i]);
+      ok = false;
+      continue;
+    }
+    if (std::find(keys.begin(), keys.end(), key) == keys.end()) {
+      auto& d = diag_.report(codes::kInvalidInit,
+                             "Distribution " + squote(kind->text) + " has no parameter " + squote(key), child(path, key),
+                             v.key_pos[i]);
+      d.expected = to_strings(keys);
+      d.received = {key};
+      ok = false;
+      continue;
+    }
+    if (key == "distribution") continue;
+    const Value& value = v.items[i];
+    if (value.type != Type::Number) {
+      type_mismatch(value, "a number", child(path, key));
+      ok = false;
+      continue;
+    }
+    if (key == "low") spec.low = value.number;
+    if (key == "high") spec.high = value.number;
+    if (key == "mean") spec.mean = value.number;
+    if (key == "std") spec.stddev = value.number;
+    if (key == "value") spec.value = value.number;
+  }
+  if (!ok) return std::nullopt;
+
+  if (spec.kind == InitKind::Uniform && !(spec.low < spec.high)) {
+    auto& d = diag_.report(codes::kInvalidInit,
+                           "Uniform distribution needs low < high, got low=" + json::format_number(spec.low) +
+                               ", high=" + json::format_number(spec.high),
+                           path, v.pos);
+    d.expected = {"low < high"};
+    return std::nullopt;
+  }
+  if (spec.kind == InitKind::Normal && !(spec.stddev > 0.0)) {
+    auto& d = diag_.report(codes::kInvalidInit, "Normal distribution needs std > 0, got " + json::format_number(spec.stddev),
+                           child(path, "std"), v.pos);
+    d.expected = {"std > 0"};
+    return std::nullopt;
+  }
+  return spec;
+}
+
 // ---------------------------------------------------------------------------
 // Operations
 
@@ -469,6 +561,7 @@ std::optional<Operation> Reader::read_operation(const Value& v, const std::strin
   check_members(v, path, kOperationKeys);
 
   Operation op;
+  op.source = v.pos;
   bool ok = true;
   bool type_known = false;
 
@@ -729,6 +822,16 @@ bool Reader::check_graph(Workload& w, const Value& root) {
     }
   } else {
     w.outputs = graph.graph_outputs;
+  }
+
+  for (std::size_t i = 0; i < w.tensors.size(); ++i) {
+    const TensorDescriptor& t = w.tensors[i];
+    if (!t.init_declared || !producer.contains(t.id)) continue;
+    auto& d = diag_.report(codes::kInitIgnored,
+                           "Tensor " + squote(t.id) + " is computed by operation " +
+                               squote(w.operations[producer.at(t.id)].id) + ", so its \"init\" is ignored",
+                           child(child("/tensors", i), "init"), tensor_nodes_[i]->find("init")->pos);
+    d.hint = "only graph inputs are initialized; remove \"init\" from this tensor";
   }
 
   for (std::size_t i = 0; i < w.tensors.size(); ++i) {

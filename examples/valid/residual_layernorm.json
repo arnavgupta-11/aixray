@@ -38,14 +38,23 @@
       "shape": [
         32
       ],
-      "dtype": "f32"
+      "dtype": "f32",
+      "init": {
+        "distribution": "normal",
+        "mean": 1,
+        "std": 0.1
+      }
     },
     {
       "id": "beta",
       "shape": [
         32
       ],
-      "dtype": "f32"
+      "dtype": "f32",
+      "init": {
+        "distribution": "constant",
+        "value": 0
+      }
     },
     {
       "id": "Y",

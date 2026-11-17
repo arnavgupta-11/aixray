@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "name": "mixed_dtypes",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "B",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f64"
+    },
+    {
+      "id": "C",
+      "shape": [
+        4,
+        4
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "add",
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "outputs": [
+        "C"
+      ]
+    }
+  ]
+}

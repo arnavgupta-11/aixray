@@ -7,10 +7,11 @@
 [![ci](https://github.com/OWNER/aixray/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/aixray/actions/workflows/ci.yml)
 [![sanitizers](https://github.com/OWNER/aixray/actions/workflows/sanitizer.yml/badge.svg)](https://github.com/OWNER/aixray/actions/workflows/sanitizer.yml)
 
-> **Status: pre-alpha (v0.0.1).** Workload manifests can be parsed and
-> validated. Execution, differential testing, fuzzing and benchmarking are not
-> implemented yet. See [what works today](#what-works-today) and the
-> [roadmap](docs/roadmap.md).
+> **Status: pre-alpha (v0.0.2), Milestones 0–2 complete.** Workloads can be
+> validated (schema, graph, operation contracts, backend capabilities) and
+> executed on the CPU reference backend with seeded, reproducible inputs.
+> Differential testing, fuzzing and benchmarking are next. See
+> [what works today](#what-works-today) and the [roadmap](docs/roadmap.md).
 
 ## The problem
 
@@ -59,10 +60,12 @@ Details, including which modules exist today: [docs/architecture.md](docs/archit
 | Tensor model: 8 dtypes, contiguous and strided layouts, overflow-safe sizes, overlap detection | ✅ |
 | Operation model: `add`, `multiply`, `matmul`, `relu`, `softmax`, `layernorm` | ✅ |
 | Graph checks: references, single producer, cycles, deterministic execution order | ✅ |
-| 33 stable diagnostic codes with line/column, JSON Pointer, expected/received and hints | ✅ |
-| `aixray validate` with text and JSON output | ✅ |
-| Operation contracts (shape/dtype compatibility) | Milestone 2 |
-| CPU reference backend, `aixray run` | Milestone 2 |
+| Operation contracts: dtypes, NumPy broadcasting, matmul shapes, layernorm parameters, output aliasing | ✅ |
+| Backend API with capability checks; CPU reference backend (f32/f64, any strided layout) | ✅ |
+| Seeded, platform-independent input generation (uniform, normal, constant) | ✅ |
+| `aixray run`: per-tensor stats, checksums, NaN/Inf detection, JSON results with environment metadata | ✅ |
+| 52 stable diagnostic codes with line/column, JSON Pointer, expected/received and hints | ✅ |
+| CPU kernels cross-checked against NumPy (≤ 4 ulp per operation) | ✅ |
 | Differential testing, `aixray compare` | Milestone 3 |
 | Property-based fuzzing and minimization | Milestone 4 |
 | Benchmarking and regression detection | Milestone 5 |
@@ -88,26 +91,48 @@ as errors) and `asan` (AddressSanitizer + UndefinedBehaviorSanitizer).
 ## Usage
 
 ```bash
-aixray validate examples/valid/matmul_relu.json
-aixray validate my_workload.json --format=json   # machine-readable
-aixray validate my_workload.json --strict        # warnings fail too (for CI)
+aixray validate examples/valid/matmul_relu.json                  # schema, graph, contracts
+aixray validate my_workload.json --backend=cpu --strict          # + backend support; warnings fail
+aixray run examples/valid/mlp_block.json                         # execute on the CPU backend
+aixray run my_workload.json --output=results/run.json            # full results incl. every value
+aixray run my_workload.json --format=json                        # machine-readable summary
+aixray backends                                                  # what each backend supports
 ```
 
-A valid manifest:
+Running a workload:
 
 ```text
-$ aixray validate examples/valid/residual_layernorm.json
-examples/valid/residual_layernorm.json: valid (2 operations, 6 tensors, 0 warnings)
-  workload: residual_layernorm (schema 1.0, seed 2026)
-  inputs:   X [16, 32] f32 strides=[1, 16], R [16, 32] f32, gamma [32] f32, beta [32] f32
-  outputs:  Y [16, 32] f32
-  order:    1. residual: add(X, R) -> S
-            2. norm: layernorm(S, gamma, beta; axis=-1, epsilon=1e-05) -> Y
-  checks:   atol=1e-05 rtol=1e-04
-  note:     operation shape/dtype contracts are not checked yet (Milestone 2)
+$ aixray run examples/valid/residual_layernorm.json
+examples/valid/residual_layernorm.json: ok on backend 'cpu' (reference)
+  workload:  residual_layernorm (seed 2026)
+  inputs:
+    X      [16, 32] f32  uniform(-1, 1)  min -0.995273    max 0.998036     mean 0.0208379    checksum c7f29bc752346627
+    R      [16, 32] f32  uniform(-1, 1)  min -0.999054    max 0.998146     mean 0.0139573    checksum d50d720cf0ec3272
+    gamma  [32] f32      normal(1, 0.1)  min 0.815291     max 1.14981      mean 1.01315      checksum 55d0d21164bdc197
+    beta   [32] f32      constant(0)     min 0            max 0            mean 0            checksum 8421ae126c7ced25
+  intermediates:
+    S      [16, 32] f32                  min -1.87909     max 1.88581      mean 0.0347952    checksum 9b6c3ebd827be661
+  outputs:
+    Y      [16, 32] f32                  min -2.4737      max 2.4422       mean 0.00150237   checksum a13b2d259f32a86b
+  timing:    inputs 0.130747 ms, execution 0.073826 ms (single run, not a benchmark)
+  reproduce: aixray run examples/valid/residual_layernorm.json --backend=cpu
 ```
 
-An invalid one:
+The same manifest and seed always give the same checksums. `X` is stored
+column-major (`"strides": [1, 16]`) but gets the same values it would have
+contiguously, so layouts can be compared directly.
+
+An operation contract violation:
+
+```text
+$ aixray validate examples/invalid/AXR-306_matmul_inner_dimension.json
+examples/invalid/AXR-306_matmul_inner_dimension.json:32:5: error AXR-306: Inner dimensions of 'matmul' operation 'op1' differ: 8 vs 6
+  at:       /operations/0
+  expected: [M, K] x [K, N]
+  received: A [4, 8] f32, B [6, 8] f32
+```
+
+A layout mistake caught while parsing:
 
 ```text
 $ aixray validate examples/invalid/AXR-109_contiguous_with_transposed_strides.json
@@ -120,10 +145,11 @@ examples/invalid/AXR-109_contiguous_with_transposed_strides.json:14:18: error AX
 examples/invalid/AXR-109_contiguous_with_transposed_strides.json: invalid (1 error, 0 warnings)
 ```
 
-Exit codes: `0` valid, `1` invalid, `2` usage error.
+Exit codes: `0` success, `1` invalid workload or failed run, `2` usage error.
 
 - Manifest format: [docs/workload-schema.md](docs/workload-schema.md)
 - Every diagnostic code: [docs/diagnostic-codes.md](docs/diagnostic-codes.md)
+- Writing a backend: [docs/backend-api.md](docs/backend-api.md)
 - Examples: [examples/valid](examples/valid) and [examples/invalid](examples/invalid) (named after the code they trigger)
 
 ## Tests
@@ -132,19 +158,26 @@ Exit codes: `0` valid, `1` invalid, `2` usage error.
 ctest --preset dev
 ```
 
-- **Unit tests** (GoogleTest): JSON reader, tensor math, graph ordering,
-  every manifest rule, diagnostic rendering, and a check that every code is
-  documented.
-- **CLI tests**: every file in `examples/valid` must pass; every file in
-  `examples/invalid` must fail with the code in its name.
+- **Unit tests** (GoogleTest, 95 tests): JSON reader, tensor math, graph
+  ordering, every manifest and contract rule, kernels, input generator golden
+  values, capability checks, the execution engine, and a check that every
+  diagnostic code is documented.
+- **CLI tests**: every file in `examples/valid` must validate and run; every
+  file in `examples/invalid` must fail with the code in its name.
+- **NumPy cross-check** (pytest): each operation's recorded output is
+  recomputed from its recorded inputs with NumPy and must agree within 4 ulp;
+  inputs must match a pure-Python port of the generator bit for bit; runs
+  must be reproducible and layout-independent. Needs `pip install numpy pytest`.
 - **CI**: GCC and Clang in Debug and Release with warnings as errors, plus an
   ASan/UBSan job.
 
 ## Known limitations
 
-- Validation is structural. Operand compatibility (for example `matmul`
-  inner dimensions) is not checked until Milestone 2.
-- Nothing executes yet: there is no backend.
+- One backend: the CPU reference, which is single-threaded and written for
+  accuracy, not speed. Timings from `aixray run` are single runs, not
+  benchmarks.
+- No differential comparison yet (`aixray compare`, Milestone 3).
+- Integer dtypes pass validation but no backend executes them yet.
 - Schema 1.0 excludes scalars, zero-sized dimensions, broadcast/negative
   strides and in-place operations; see
   [design decision 0002](docs/design-decisions/0002-schema-1.0-scope.md).

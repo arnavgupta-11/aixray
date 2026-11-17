@@ -5,7 +5,8 @@ trailing commas) that describes a small computation graph: the tensors it
 uses, the operations that connect them, and how results should be checked.
 
 `aixray validate <manifest.json>` checks a manifest against this document.
-Every rule below maps to a diagnostic code in
+`aixray run <manifest.json>` executes it. Every rule below maps to a
+diagnostic code in
 [diagnostic-codes.md](diagnostic-codes.md).
 
 ## Example
@@ -63,6 +64,7 @@ digits, `_`, `.` or `-`, at most 128 characters in total.
 | `dtype` | string | yes | — | One of `f16`, `bf16`, `f32`, `f64`, `i8`, `i32`, `i64`, `bool`. |
 | `layout` | string | no | `"contiguous"` | `"contiguous"` or `"strided"`. |
 | `strides` | array of integers | see rules | row-major | Measured in **elements**, not bytes. One per dimension, each ≥ 1. |
+| `init` | object | no | uniform [−1, 1) | How a graph input is filled. See [Input values](#input-values). |
 
 Layout and strides:
 
@@ -79,8 +81,38 @@ Layout and strides:
   must fit in a signed 64-bit integer (`AXR-110`).
 
 The parser accepts every dtype listed above. Whether a backend can execute a
-given dtype is a backend capability, checked by the contract validator
-(Milestone 2). The CPU reference backend will start with `f32` and `f64`.
+given dtype is a backend capability (`AXR-403`). The CPU reference backend
+supports `f32` and `f64`; `aixray backends` lists what each backend supports.
+
+### Input values
+
+Tensors that are read but never written are the workload's inputs. Their
+values are generated from the workload `seed` when it runs:
+
+| `init` | Parameters | Values |
+|---|---|---|
+| `{"distribution": "uniform", "low": -1, "high": 1}` | `low < high` | Uniform in `[low, high)`. The default. |
+| `{"distribution": "normal", "mean": 0, "std": 1}` | `std > 0` | Normal, via Box-Muller. |
+| `{"distribution": "constant", "value": 0.5}` | | Every element equals `value`. |
+
+Missing parameters take the defaults shown. Generation is deterministic and
+platform-independent:
+
+- Each tensor has its own random stream derived from the workload `seed` and
+  the tensor `id` (xoshiro256** seeded through SplitMix64), so adding,
+  removing or reordering other tensors does not change its values.
+- Values are generated in **logical row-major order** and then stored through
+  the tensor's strides. The same tensor gets the same values whatever its
+  layout, which makes layouts directly comparable.
+- Values are computed in double precision and rounded to the tensor's dtype.
+  Uniform and constant values are bit-identical on every platform. Normal
+  values use the C library's `log`, `sqrt` and `cos` and may differ in the
+  last bit between C libraries.
+
+`python/aixray/rng.py` is an independent Python implementation of the same
+generator, and the test suite checks that both produce identical values.
+
+`init` on a tensor that an operation writes is ignored with warning `AXR-113`.
 
 ## Operations
 
@@ -115,17 +147,42 @@ Graph rules:
   deterministic.
 - Tensors that no operation reads or writes produce warning `AXR-211`.
 
-Tensors that are read but never written are the workload's **inputs**. Their
-values are generated from `seed` at run time.
+Tensors that are read but never written are the workload's **inputs**.
 
-### Not checked yet
+### Operation contracts
 
-Schema 1.0 validation is structural. It does not yet check that operation
-inputs are compatible, for example that `matmul` operands are 2-D with a
-matching inner dimension or that `add` operands have the same shape and
-dtype. Those **operation contracts** arrive with the contract validator in
-Milestone 2, under the `AXR-3xx` codes. Broadcasting semantics for `add` and
-`multiply` will be decided there and documented in this file.
+After the manifest is structurally valid, every operation is checked against
+its contract (`AXR-3xx`). Contracts do not depend on the backend.
+
+| Type | Data types | Shapes |
+|---|---|---|
+| `add`, `multiply` | All operands identical; numeric (not `bool`) | NumPy broadcasting: right-align the shapes; each dimension pair must be equal or contain a 1. The output has the broadcast shape. |
+| `matmul` | Identical; numeric | `[M, K] x [K, N] -> [M, N]`. Both inputs 2-D (batched matmul is not in 1.0). |
+| `relu` | Identical; numeric | Output shape = input shape. |
+| `softmax` | Identical; floating-point | Output shape = input shape. Normalizes along `axis`. |
+| `layernorm` | Identical; floating-point | Output shape = input shape. Normalizes along the single dimension `axis`. `gamma` and `beta`, if given, have shape `[x.shape[axis]]`. |
+
+There is no implicit type promotion: mixing `f32` and `f64` in one operation
+is an error (`AXR-301`). An operation's output must not have overlapping
+strides (`AXR-308`).
+
+### Semantics
+
+The CPU reference backend defines the expected result of each operation:
+
+- `add`, `multiply`: elementwise, computed in the operand dtype.
+- `matmul`: products accumulated in double precision, rounded once to the
+  output dtype.
+- `relu`: `max(x, 0)`; NaN stays NaN.
+- `softmax`: `exp(x - max) / sum(exp(x - max))` along `axis`, in double
+  precision. A slice containing NaN, or an infinity that makes `inf - inf`,
+  becomes all NaN.
+- `layernorm`: `(x - mean) / sqrt(var + epsilon)` along `axis`, with
+  population variance (divide by N), in double precision; then
+  `* gamma + beta` if given.
+
+Other backends are compared against these results with the workload's
+tolerances (Milestone 3).
 
 ## `checks`
 
@@ -134,7 +191,7 @@ Milestone 2, under the `AXR-3xx` codes. Broadcasting semantics for `add` and
 | `atol` | number | `1e-5` | Absolute tolerance, ≥ 0. |
 | `rtol` | number | `1e-4` | Relative tolerance, ≥ 0. |
 
-Differential testing (Milestone 3) will treat a candidate value `c` as matching
+These are not used by `aixray run`. Differential testing (Milestone 3) will treat a candidate value `c` as matching
 reference value `r` when `|c − r| ≤ atol + rtol · |r|`. The exact comparison
 rules, including NaN and infinity handling, will be specified with that
 milestone.
@@ -143,7 +200,7 @@ milestone.
 
 | Field | Type | Rules |
 |---|---|---|
-| `backends` | array of strings | Backend names the workload is intended for, e.g. `["cpu"]`. Identifiers, no duplicates. Empty or absent means any backend. Names are not checked against a backend registry yet. |
+| `backends` | array of strings | Backend names the workload may run on, e.g. `["cpu"]`. Identifiers, no duplicates. Empty or absent means any backend. Running on a backend not in the list is an error (`AXR-405`). |
 
 ## Versioning
 

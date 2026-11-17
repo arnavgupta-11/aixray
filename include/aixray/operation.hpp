@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include "aixray/json.hpp"
+
 namespace aixray {
 
 enum class OpType { Add, Multiply, MatMul, ReLU, Softmax, LayerNorm };
@@ -43,6 +45,7 @@ struct Operation {
   std::vector<std::string> inputs;
   std::vector<std::string> outputs;
   OpAttributes attributes;
+  json::SourcePos source;  // position of the operation object in the manifest
 };
 
 }  // namespace aixray

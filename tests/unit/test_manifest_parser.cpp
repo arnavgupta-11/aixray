@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "aixray/execution.hpp"
 #include "aixray/manifest.hpp"
 
 using namespace aixray;
@@ -89,9 +90,12 @@ TEST(Manifest, InvalidExamplesReportTheirCode) {
   for (const auto& entry : std::filesystem::directory_iterator(dir)) {
     if (entry.path().extension() != ".json") continue;
     const std::string code = entry.path().filename().string().substr(0, 7);
-    const auto r = load_manifest(entry.path());
+    // Full validation: manifest rules plus operation contracts.
+    const auto r = validate_workload_file(entry.path(), nullptr);
     EXPECT_FALSE(r.ok());
-    EXPECT_TRUE(has_code(r, code));
+    bool found = false;
+    for (const auto& d : r.diagnostics) found = found || d.code == code;
+    EXPECT_TRUE(found);
   }
 }
 

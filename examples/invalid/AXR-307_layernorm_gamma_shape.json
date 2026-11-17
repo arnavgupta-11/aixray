@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "name": "layernorm_gamma",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "X",
+      "shape": [
+        8,
+        16
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "gamma",
+      "shape": [
+        8
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "beta",
+      "shape": [
+        16
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "Y",
+      "shape": [
+        8,
+        16
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "norm",
+      "type": "layernorm",
+      "inputs": [
+        "X",
+        "gamma",
+        "beta"
+      ],
+      "outputs": [
+        "Y"
+      ]
+    }
+  ]
+}
