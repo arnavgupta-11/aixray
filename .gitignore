@@ -1,0 +1,23 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+compile_commands.json
+.cache/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+.venv/
+
+# Local benchmark and run output (baselines are committed under benchmarks/baselines/)
+/results/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+.DS_Store

@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "name": "wrong_input_count",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        8
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "B",
+      "shape": [
+        8,
+        6
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "C",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "D",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "matmul",
+      "inputs": [
+        "A"
+      ],
+      "outputs": [
+        "C"
+      ]
+    },
+    {
+      "id": "op2",
+      "type": "relu",
+      "inputs": [
+        "C"
+      ],
+      "outputs": [
+        "D"
+      ]
+    }
+  ]
+}

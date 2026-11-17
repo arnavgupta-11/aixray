@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "name": "contiguous_with_transposed_strides",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        8
+      ],
+      "dtype": "f32",
+      "layout": "contiguous",
+      "strides": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "B",
+      "shape": [
+        8,
+        6
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "C",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "D",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "matmul",
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "outputs": [
+        "C"
+      ]
+    },
+    {
+      "id": "op2",
+      "type": "relu",
+      "inputs": [
+        "C"
+      ],
+      "outputs": [
+        "D"
+      ]
+    }
+  ]
+}

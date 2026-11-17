@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "name": "matmul_relu_example",
+  "seed": 42,
+  "tensors": [
+    {
+      "id": "A",
+      "shape": [
+        4,
+        8
+      ],
+      "dtype": "f32",
+      "layout": "contiguous"
+    },
+    {
+      "id": "B",
+      "shape": [
+        8,
+        6
+      ],
+      "dtype": "f32",
+      "layout": "contiguous"
+    },
+    {
+      "id": "C",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32",
+      "layout": "contiguous"
+    },
+    {
+      "id": "D",
+      "shape": [
+        4,
+        6
+      ],
+      "dtype": "f32",
+      "layout": "contiguous"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "type": "matmul",
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "outputs": [
+        "C"
+      ]
+    },
+    {
+      "id": "op2",
+      "type": "relu",
+      "inputs": [
+        "C"
+      ],
+      "outputs": [
+        "D"
+      ]
+    }
+  ],
+  "checks": {
+    "atol": 1e-05,
+    "rtol": 0.0001
+  }
+}
