@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "name": "residual_layernorm",
+  "description": "Residual add on a column-major (transposed) view followed by LayerNorm with scale and shift.",
+  "seed": 2026,
+  "tensors": [
+    {
+      "id": "X",
+      "shape": [
+        16,
+        32
+      ],
+      "dtype": "f32",
+      "layout": "strided",
+      "strides": [
+        1,
+        16
+      ]
+    },
+    {
+      "id": "R",
+      "shape": [
+        16,
+        32
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "S",
+      "shape": [
+        16,
+        32
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "gamma",
+      "shape": [
+        32
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "beta",
+      "shape": [
+        32
+      ],
+      "dtype": "f32"
+    },
+    {
+      "id": "Y",
+      "shape": [
+        16,
+        32
+      ],
+      "dtype": "f32"
+    }
+  ],
+  "operations": [
+    {
+      "id": "residual",
+      "type": "add",
+      "inputs": [
+        "X",
+        "R"
+      ],
+      "outputs": [
+        "S"
+      ]
+    },
+    {
+      "id": "norm",
+      "type": "layernorm",
+      "inputs": [
+        "S",
+        "gamma",
+        "beta"
+      ],
+      "outputs": [
+        "Y"
+      ],
+      "attributes": {
+        "axis": -1,
+        "epsilon": 1e-05
+      }
+    }
+  ],
+  "outputs": [
+    "Y"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "name": "trailing_comma",
+  "seed": 42,
+  "tensors": [
+    { "id": "A", "shape": [4, 4], "dtype": "f32" },
+    { "id": "B", "shape": [4, 4], "dtype": "f32" },
+  ],
+  "operations": [
+    { "id": "op1", "type": "relu", "inputs": ["A"], "outputs": ["B"] }
+  ]
+}
