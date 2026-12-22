@@ -5,7 +5,9 @@ kernels are checked against an independent implementation, and the whole
 suite runs under sanitizers in CI.
 
 ```bash
-cmake --preset dev && cmake --build --preset dev && ctest --preset dev    # everything
+scripts/check.sh            # what CI runs: format, lint, clang-tidy, types, build, every test
+scripts/check.sh --browser  # also the web app in headless Chrome
+cmake --preset dev && cmake --build --preset dev && ctest --preset dev    # just build and test
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan # under ASan + UBSan
 scripts/run_tests.sh                                                      # both, plus a summary
 ```
@@ -20,10 +22,13 @@ scripts/run_tests.sh                                                      # both
 | Regression fixtures | `tests/regression/` | `regression.*` | minimized failures that must keep being detected (remainder bug; layernorm cancellation in `cpu-fast`) |
 | NumPy cross-check | `python/tests/test_cpu_reference.py` | `python.cpu_reference` | each operation's output recomputed from its recorded inputs in float64 NumPy, agreeing within 4 ulp; generated workloads (broadcasting, transposed/padded strides, axis 0, f64, normal inputs); inputs bit-identical to `python/aixray/rng.py`; reproducibility and layout independence |
 | Web app | `python/tests/test_ui_server.py` | same | every endpoint, token and Host checks, path traversal, input validation |
+| Web app in Chrome | `python/tests/e2e_ui.py` | `check.sh --browser` | confirmations before replacing unsaved edits or clearing runs; keyboard-only tabs (arrow keys, Home, End) and diagnostics; visible focus; no sideways scrolling, clipped tabs or squeezed text at 375 px; text contrast ≥ 4.5:1 |
 | JSON fuzz target | `tests/fuzz/json_fuzzer.cpp` | `fuzz.json_corpus` | replays the seed corpus; with Clang, a libFuzzer binary (CI runs it for 60 s) |
 
 The Python tests run when Python 3 with `numpy` and `pytest` is available
-(`pip install numpy pytest`); CMake skips them otherwise and says so.
+(`pip install -r python/requirements-dev.txt`). CMake skips them otherwise
+and says so; `scripts/check.sh` refuses to run without them, so the check
+cannot pass while silently skipping them.
 
 ## Sanitizers
 

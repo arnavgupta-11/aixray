@@ -34,13 +34,21 @@ current tab.
 
 | Tab | What you do | What you see |
 |---|---|---|
-| Validate | Optionally pick a backend to check capabilities | VALID/INVALID, workload facts, diagnostics. Click a diagnostic to select its line; error lines are marked in the gutter; failing operations are outlined in the graph |
+| Validate | Optionally pick a backend to check capabilities | VALID/INVALID, workload facts, diagnostics. Click a diagnostic (or press Enter on it) to select its line; error lines are marked in the gutter; failing operations are outlined in the graph |
 | Run | Pick a backend (mock shows fault fields) | Per-tensor role, shape, min/max/mean, NaN/Inf, a value histogram and checksum; heatmaps of 2-D outputs |
 | Compare | Reference, candidate, optional atol/rtol override, repeat count, fault | PASS/FAIL, per-tensor errors with a bar against `rtol`, the divergent operation highlighted in red in the graph, **Facts** and **Possible causes (not verified)** side by side, the reproduce command |
 | Fuzz | Backends, cases, seed, max dimension, shape/value toggles, fault | Pass/fail/invalid/error bar, the **minimized reproducer** with its reduction steps and *Open in editor*, every failing case with its mutation |
 | Benchmark | Backend, warm-up, iterations, fault (try `delay`) | Timing table, a per-iteration chart with the median, memory and environment. **+ Baseline** / **+ Current** collect runs; **Check for regression** gives the verdict |
 
 Every result has **JSON** and **Report (.md)** download buttons.
+
+**Your work is protected.** Loading an example, opening a file or opening a
+fuzz reproducer asks first if the editor has edits you have not saved; so
+does closing the page. **Clear** asks before discarding benchmark runs.
+
+**Keyboard.** Tab reaches every control and shows a focus outline. In the
+tab bar, the arrow keys, Home and End switch tabs. On narrow screens the
+editor and graph stack above the tabs, and the tab bar scrolls sideways.
 
 ![Fuzz tab: the remainder bug minimized to a 1×1 matmul](images/web-app-fuzz.png)
 

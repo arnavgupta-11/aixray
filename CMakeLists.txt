@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(aixray
-  VERSION 0.1.0
+  VERSION 0.1.1
   DESCRIPTION "Portable AI workload validation, differential testing, fuzzing, and performance regression diagnosis"
   LANGUAGES CXX)
 
