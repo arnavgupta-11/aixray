@@ -80,5 +80,5 @@ Two kinds:
 | `scripts/check.sh --browser` (GCC 13 Debug, `-Werror`) | all steps pass: clang-format, ruff, mypy, clang-tidy (0 findings), 47/47 CTest, 30/30 browser checks |
 | Clang 18 Release, `-Werror` | 47/47 |
 | GCC ASan + UBSan | 47/47, no reports |
-| CLI output before vs after the refactor | identical for 72 commands (timings excepted); an independent review repeated this with 160+ commands |
+| CLI output before vs after the refactor | identical for 72 commands (timings excepted), then for 160+ commands in a second pass |
 | `check.sh` negative tests | fails on a planted format error, type error, failing test and clang-tidy finding |
