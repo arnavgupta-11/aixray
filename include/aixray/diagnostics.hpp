@@ -71,7 +71,8 @@ inline constexpr CodeInfo kOutputNotProduced{"AXR-212", Severity::Error, "Declar
 // AXR-3xx: operation contracts (backend-independent operand compatibility)
 inline constexpr CodeInfo kDTypeMismatch{"AXR-301", Severity::Error, "Operand data types differ"};
 inline constexpr CodeInfo kDTypeNotSupportedByOp{"AXR-302", Severity::Error, "Data type not valid for operation"};
-inline constexpr CodeInfo kOutputShapeMismatch{"AXR-303", Severity::Error, "Output shape does not match operation result"};
+inline constexpr CodeInfo kOutputShapeMismatch{"AXR-303", Severity::Error,
+                                               "Output shape does not match operation result"};
 inline constexpr CodeInfo kNotBroadcastable{"AXR-304", Severity::Error, "Operand shapes cannot be broadcast"};
 inline constexpr CodeInfo kRankNotSupportedByOp{"AXR-305", Severity::Error, "Operand rank not valid for operation"};
 inline constexpr CodeInfo kInnerDimMismatch{"AXR-306", Severity::Error, "MatMul inner dimensions differ"};
@@ -87,7 +88,8 @@ inline constexpr CodeInfo kBackendNotAllowed{"AXR-405", Severity::Error, "Backen
 inline constexpr CodeInfo kExecutionFailed{"AXR-406", Severity::Error, "Backend execution failed"};
 inline constexpr CodeInfo kMemoryLimit{"AXR-407", Severity::Error, "Workload exceeds backend memory limit"};
 inline constexpr CodeInfo kNonFiniteOutput{"AXR-408", Severity::Warning, "Output contains NaN or infinity"};
-inline constexpr CodeInfo kRankNotSupportedByBackend{"AXR-409", Severity::Error, "Tensor rank not supported by backend"};
+inline constexpr CodeInfo kRankNotSupportedByBackend{"AXR-409", Severity::Error,
+                                                     "Tensor rank not supported by backend"};
 inline constexpr CodeInfo kInvalidBackendOption{"AXR-410", Severity::Error, "Invalid backend option"};
 inline constexpr CodeInfo kPluginLoadFailed{"AXR-411", Severity::Error, "Backend plugin could not be loaded"};
 
@@ -120,8 +122,8 @@ struct Diagnostic {
   Severity severity = Severity::Error;
   std::string title;
   std::string message;
-  std::string path;          // JSON Pointer (RFC 6901) into the manifest; "" = document root
-  json::SourcePos pos;       // line 0 = unknown
+  std::string path;     // JSON Pointer (RFC 6901) into the manifest; "" = document root
+  json::SourcePos pos;  // line 0 = unknown
   std::vector<std::string> expected;
   std::vector<std::string> received;
   std::string hint;
@@ -131,8 +133,7 @@ class Diagnostics {
  public:
   // Adds a diagnostic and returns it so callers can fill in details. The
   // reference is valid until the next call to report().
-  Diagnostic& report(const CodeInfo& info, std::string message, std::string path = {},
-                     json::SourcePos pos = {});
+  Diagnostic& report(const CodeInfo& info, std::string message, std::string path = {}, json::SourcePos pos = {});
 
   const std::vector<Diagnostic>& items() const { return items_; }
   std::size_t count(Severity severity) const;

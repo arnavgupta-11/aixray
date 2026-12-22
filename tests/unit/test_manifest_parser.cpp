@@ -107,9 +107,7 @@ TEST(Manifest, MalformedJsonHasPosition) {
   EXPECT_EQ(r.diagnostics[0].pos.line, 3u);
 }
 
-TEST(Manifest, RootMustBeObject) {
-  EXPECT_TRUE(has_code(parse_manifest("[1, 2]"), "AXR-003"));
-}
+TEST(Manifest, RootMustBeObject) { EXPECT_TRUE(has_code(parse_manifest("[1, 2]"), "AXR-003")); }
 
 TEST(Manifest, MissingFields) {
   const auto r = parse_with(R"("seed": 42,)", "");
@@ -157,7 +155,8 @@ TEST(Manifest, InvalidValues) {
 }
 
 TEST(Manifest, EmptyLists) {
-  const auto r = parse_manifest(R"({"schema_version": "1.0", "name": "e", "seed": 1, "tensors": [], "operations": []})");
+  const auto r =
+      parse_manifest(R"({"schema_version": "1.0", "name": "e", "seed": 1, "tensors": [], "operations": []})");
   EXPECT_TRUE(has_code(r, "AXR-010"));
 }
 
@@ -192,25 +191,25 @@ TEST(Manifest, UnknownDTypeSuggestsCanonicalName) {
 }
 
 TEST(Manifest, LayoutRules) {
-  EXPECT_TRUE(has_code(parse_with(R"("shape": [4, 8], "dtype": "f32")",
-                                  R"("shape": [4, 8], "dtype": "f32", "layout": "row_major")"),
-                       "AXR-106"));
-  EXPECT_TRUE(has_code(parse_with(R"("shape": [4, 8], "dtype": "f32")",
-                                  R"("shape": [4, 8], "dtype": "f32", "strides": [1])"),
-                       "AXR-107"));
+  EXPECT_TRUE(has_code(
+      parse_with(R"("shape": [4, 8], "dtype": "f32")", R"("shape": [4, 8], "dtype": "f32", "layout": "row_major")"),
+      "AXR-106"));
+  EXPECT_TRUE(
+      has_code(parse_with(R"("shape": [4, 8], "dtype": "f32")", R"("shape": [4, 8], "dtype": "f32", "strides": [1])"),
+               "AXR-107"));
   EXPECT_TRUE(has_code(parse_with(R"("shape": [4, 8], "dtype": "f32")",
                                   R"("shape": [4, 8], "dtype": "f32", "layout": "strided", "strides": [0, 1])"),
                        "AXR-108"));
   // Contiguous layout with transposed strides.
-  const auto mismatch = parse_with(R"("shape": [4, 8], "dtype": "f32")",
-                                   R"("shape": [4, 8], "dtype": "f32", "strides": [1, 4])");
+  const auto mismatch =
+      parse_with(R"("shape": [4, 8], "dtype": "f32")", R"("shape": [4, 8], "dtype": "f32", "strides": [1, 4])");
   const Diagnostic* d = find_code(mismatch, "AXR-109");
   ASSERT_NE(d, nullptr);
   EXPECT_EQ(d->expected, (std::vector<std::string>{"strides [8, 1] (row-major)"}));
   // Strided layout without strides.
-  EXPECT_TRUE(has_code(parse_with(R"("shape": [4, 8], "dtype": "f32")",
-                                  R"("shape": [4, 8], "dtype": "f32", "layout": "strided")"),
-                       "AXR-109"));
+  EXPECT_TRUE(has_code(
+      parse_with(R"("shape": [4, 8], "dtype": "f32")", R"("shape": [4, 8], "dtype": "f32", "layout": "strided")"),
+      "AXR-109"));
 }
 
 TEST(Manifest, ExplicitRowMajorStridesAreAccepted) {
@@ -237,9 +236,7 @@ TEST(Manifest, OverlappingStridesWarn) {
   EXPECT_TRUE(d->severity == Severity::Warning);
 }
 
-TEST(Manifest, TensorTooLarge) {
-  EXPECT_TRUE(has_code(parse_with("[4, 8]", "[4294967296, 4294967296]"), "AXR-110"));
-}
+TEST(Manifest, TensorTooLarge) { EXPECT_TRUE(has_code(parse_with("[4, 8]", "[4294967296, 4294967296]"), "AXR-110")); }
 
 TEST(Manifest, OperationRules) {
   EXPECT_TRUE(has_code(parse_with(R"("id": "op2")", R"("id": "op 2")"), "AXR-201"));
@@ -253,7 +250,8 @@ TEST(Manifest, OperationRules) {
 }
 
 TEST(Manifest, LayerNormArity) {
-  std::string text = replace(kBase, R"("type": "relu", "inputs": ["C"])", R"("type": "layernorm", "inputs": ["C", "A"])");
+  std::string text =
+      replace(kBase, R"("type": "relu", "inputs": ["C"])", R"("type": "layernorm", "inputs": ["C", "A"])");
   EXPECT_TRUE(has_code(parse_manifest(text), "AXR-204"));
 }
 
@@ -266,15 +264,16 @@ TEST(Manifest, UndeclaredTensorSuggestsClosestId) {
 }
 
 TEST(Manifest, ProducerRules) {
-  EXPECT_TRUE(has_code(parse_with(R"("inputs": ["C"], "outputs": ["D"])", R"("inputs": ["A"], "outputs": ["C"])"),
-                       "AXR-207"));
-  EXPECT_TRUE(has_code(parse_with(R"("inputs": ["C"], "outputs": ["D"])", R"("inputs": ["D"], "outputs": ["D"])"),
-                       "AXR-208"));
+  EXPECT_TRUE(
+      has_code(parse_with(R"("inputs": ["C"], "outputs": ["D"])", R"("inputs": ["A"], "outputs": ["C"])"), "AXR-207"));
+  EXPECT_TRUE(
+      has_code(parse_with(R"("inputs": ["C"], "outputs": ["D"])", R"("inputs": ["D"], "outputs": ["D"])"), "AXR-208"));
 }
 
 TEST(Manifest, Attributes) {
-  const std::string softmax = replace(kBase, R"("type": "relu", "inputs": ["C"], "outputs": ["D"])",
-                                      R"("type": "softmax", "inputs": ["C"], "outputs": ["D"], "attributes": {"axis": 0})");
+  const std::string softmax =
+      replace(kBase, R"("type": "relu", "inputs": ["C"], "outputs": ["D"])",
+              R"("type": "softmax", "inputs": ["C"], "outputs": ["D"], "attributes": {"axis": 0})");
   const auto ok = parse_manifest(softmax);
   ASSERT_TRUE(ok.ok());
   EXPECT_EQ(ok.workload->operations[1].attributes.axis, 0);
@@ -284,8 +283,9 @@ TEST(Manifest, Attributes) {
   EXPECT_TRUE(has_code(parse_manifest(replace(softmax, R"("axis": 0)", R"("epsilon": 0.1)")), "AXR-209"));
   EXPECT_TRUE(has_code(parse_with(R"("outputs": ["D"])", R"("outputs": ["D"], "attributes": {"axis": 1})"), "AXR-209"));
 
-  const std::string layernorm = replace(kBase, R"("type": "relu", "inputs": ["C"], "outputs": ["D"])",
-                                        R"("type": "layernorm", "inputs": ["C"], "outputs": ["D"], "attributes": {"epsilon": 0})");
+  const std::string layernorm =
+      replace(kBase, R"("type": "relu", "inputs": ["C"], "outputs": ["D"])",
+              R"("type": "layernorm", "inputs": ["C"], "outputs": ["D"], "attributes": {"epsilon": 0})");
   EXPECT_TRUE(has_code(parse_manifest(layernorm), "AXR-209"));
 }
 
@@ -319,8 +319,9 @@ TEST(Manifest, DeclaredOutputs) {
 }
 
 TEST(Manifest, UnusedTensorWarns) {
-  const auto r = parse_with(R"({"id": "D", "shape": [4, 6], "dtype": "f32"})",
-                            R"({"id": "D", "shape": [4, 6], "dtype": "f32"}, {"id": "spare", "shape": [1], "dtype": "f32"})");
+  const auto r =
+      parse_with(R"({"id": "D", "shape": [4, 6], "dtype": "f32"})",
+                 R"({"id": "D", "shape": [4, 6], "dtype": "f32"}, {"id": "spare", "shape": [1], "dtype": "f32"})");
   EXPECT_TRUE(r.ok());
   const Diagnostic* d = find_code(r, "AXR-211");
   ASSERT_NE(d, nullptr);
@@ -328,8 +329,9 @@ TEST(Manifest, UnusedTensorWarns) {
 }
 
 TEST(Manifest, ChecksAndRequirements) {
-  const auto r = parse_with(R"("seed": 42,)",
-                            R"("seed": 42, "checks": {"atol": 0.001, "rtol": 0}, "requirements": {"backends": ["cpu", "mock"]},)");
+  const auto r =
+      parse_with(R"("seed": 42,)",
+                 R"("seed": 42, "checks": {"atol": 0.001, "rtol": 0}, "requirements": {"backends": ["cpu", "mock"]},)");
   ASSERT_TRUE(r.ok());
   EXPECT_DOUBLE_EQ(r.workload->tolerance.atol, 0.001);
   EXPECT_DOUBLE_EQ(r.workload->tolerance.rtol, 0.0);

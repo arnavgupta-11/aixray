@@ -120,8 +120,8 @@ void softmax(const HostTensor& x, HostTensor& out, std::size_t axis) {
 }
 
 template <typename T>
-void layer_norm(const HostTensor& x, const HostTensor* gamma, const HostTensor* beta, HostTensor& out,
-                std::size_t axis, double epsilon) {
+void layer_norm(const HostTensor& x, const HostTensor* gamma, const HostTensor* beta, HostTensor& out, std::size_t axis,
+                double epsilon) {
   const auto& xd = x.descriptor();
   const auto& od = out.descriptor();
   const std::int64_t n = xd.shape[axis];
@@ -163,12 +163,8 @@ void run_typed(const Operation& op, const std::vector<const HostTensor*>& in, Ho
     case OpType::Multiply:
       elementwise_binary<T>(*in[0], *in[1], out, [](T a, T b) { return static_cast<T>(a * b); });
       return;
-    case OpType::MatMul:
-      matmul<T>(*in[0], *in[1], out);
-      return;
-    case OpType::ReLU:
-      relu<T>(*in[0], out);
-      return;
+    case OpType::MatMul: matmul<T>(*in[0], *in[1], out); return;
+    case OpType::ReLU: relu<T>(*in[0], out); return;
     case OpType::Softmax:
       softmax<T>(*in[0], out, normalize_axis(op.attributes.axis, in[0]->descriptor().rank()));
       return;
@@ -201,8 +197,8 @@ class CpuBackend final : public Backend {
     caps_.name = "cpu";
     caps_.kind = "reference";
     caps_.description = "Single-threaded reference kernels; double accumulation; any strided layout";
-    for (const auto name : op_type_names()) {
-      caps_.operations.emplace_back(*parse_op_type(name), std::vector<DType>{DType::F32, DType::F64});
+    for (const OpType type : all_op_types()) {
+      caps_.operations.emplace_back(type, std::vector<DType>{DType::F32, DType::F64});
     }
     caps_.strided_tensors = true;
     caps_.max_rank = kMaxRank;

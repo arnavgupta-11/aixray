@@ -62,23 +62,23 @@ TEST(Json, Exact64BitIntegers) {
 
 TEST(Json, RejectsMalformedDocuments) {
   const char* bad[] = {
-      "",                 // empty
-      "{\"a\": 1,}",      // trailing comma in object
-      "[1, 2,]",          // trailing comma in array
-      "01",               // leading zero
-      "1.",               // missing fraction digits
-      "-",                // bare minus
-      "\"abc",            // unterminated string
-      "\"a\tb\"",         // raw control character
-      "\"\\x\"",          // invalid escape
-      "\"\\ud800\"",      // lone high surrogate
-      "\"\\udc00\"",      // lone low surrogate
-      "{\"a\" 1}",        // missing colon
-      "[1] 2",            // trailing content
-      "tru",              // bad literal
-      "1e999",            // overflows double
-      "{'a': 1}",         // single quotes
-      "// comment\n{}",   // comments are not JSON
+      "",                // empty
+      "{\"a\": 1,}",     // trailing comma in object
+      "[1, 2,]",         // trailing comma in array
+      "01",              // leading zero
+      "1.",              // missing fraction digits
+      "-",               // bare minus
+      "\"abc",           // unterminated string
+      "\"a\tb\"",        // raw control character
+      "\"\\x\"",         // invalid escape
+      "\"\\ud800\"",     // lone high surrogate
+      "\"\\udc00\"",     // lone low surrogate
+      "{\"a\" 1}",       // missing colon
+      "[1] 2",           // trailing content
+      "tru",             // bad literal
+      "1e999",           // overflows double
+      "{'a': 1}",        // single quotes
+      "// comment\n{}",  // comments are not JSON
   };
   for (const char* text : bad) {
     auto r = parse(text);
@@ -108,9 +108,7 @@ TEST(Json, EnforcesDepthLimit) {
   EXPECT_TRUE(parse(ok).value.has_value());
 }
 
-TEST(Json, SkipsByteOrderMark) {
-  EXPECT_TRUE(parse("\xEF\xBB\xBF{}").value.has_value());
-}
+TEST(Json, SkipsByteOrderMark) { EXPECT_TRUE(parse("\xEF\xBB\xBF{}").value.has_value()); }
 
 TEST(Json, QuoteRoundTrips) {
   const std::string original = "line\nquote\"tab\tctrl\x01";

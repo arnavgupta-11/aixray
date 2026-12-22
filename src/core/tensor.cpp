@@ -16,9 +16,7 @@ constexpr std::array<std::string_view, 2> kLayoutNames{"contiguous", "strided"};
 
 constexpr std::int64_t kInt64Max = std::numeric_limits<std::int64_t>::max();
 
-bool mul_overflows(std::int64_t a, std::int64_t b, std::int64_t& out) {
-  return __builtin_mul_overflow(a, b, &out);
-}
+bool mul_overflows(std::int64_t a, std::int64_t b, std::int64_t& out) { return __builtin_mul_overflow(a, b, &out); }
 
 }  // namespace
 
@@ -31,12 +29,21 @@ std::optional<DType> parse_dtype(std::string_view name) {
 
 std::optional<DType> dtype_from_alias(std::string_view name) {
   static constexpr std::array<std::pair<std::string_view, DType>, 16> kAliases{{
-      {"float16", DType::F16}, {"fp16", DType::F16}, {"half", DType::F16},
+      {"float16", DType::F16},
+      {"fp16", DType::F16},
+      {"half", DType::F16},
       {"bfloat16", DType::BF16},
-      {"float32", DType::F32}, {"fp32", DType::F32}, {"float", DType::F32},
-      {"float64", DType::F64}, {"fp64", DType::F64}, {"double", DType::F64},
-      {"int8", DType::I8}, {"int32", DType::I32}, {"int", DType::I32},
-      {"int64", DType::I64}, {"long", DType::I64},
+      {"float32", DType::F32},
+      {"fp32", DType::F32},
+      {"float", DType::F32},
+      {"float64", DType::F64},
+      {"fp64", DType::F64},
+      {"double", DType::F64},
+      {"int8", DType::I8},
+      {"int32", DType::I32},
+      {"int", DType::I32},
+      {"int64", DType::I64},
+      {"long", DType::I64},
       {"boolean", DType::Bool},
   }};
   std::string lowered(name);
@@ -112,8 +119,7 @@ bool is_row_major(std::span<const std::int64_t> shape, std::span<const std::int6
   return true;
 }
 
-bool provably_non_overlapping(std::span<const std::int64_t> shape,
-                              std::span<const std::int64_t> strides) {
+bool provably_non_overlapping(std::span<const std::int64_t> shape, std::span<const std::int64_t> strides) {
   if (shape.size() != strides.size()) return false;
   std::vector<std::pair<std::int64_t, std::int64_t>> dims;  // (stride, size) for size > 1
   for (std::size_t i = 0; i < shape.size(); ++i) {

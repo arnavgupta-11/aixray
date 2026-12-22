@@ -20,6 +20,8 @@ enum class OpType { Add, Multiply, MatMul, ReLU, Softmax, LayerNorm };
 std::optional<OpType> parse_op_type(std::string_view name);
 std::string_view to_string(OpType type);
 std::span<const std::string_view> op_type_names();
+// Every operation type, in declaration order.
+std::span<const OpType> all_op_types();
 
 struct Arity {
   std::size_t min_inputs;
@@ -35,8 +37,8 @@ Arity arity(OpType type);
 std::span<const std::string_view> allowed_attributes(OpType type);
 
 struct OpAttributes {
-  std::int64_t axis = -1;   // softmax, layernorm
-  double epsilon = 1e-5;    // layernorm
+  std::int64_t axis = -1;  // softmax, layernorm
+  double epsilon = 1e-5;   // layernorm
 };
 
 struct Operation {

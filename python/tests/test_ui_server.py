@@ -89,12 +89,24 @@ def test_validate_and_run(app, repo):
 
 
 def test_compare_with_fault_and_fuzz(app, repo):
-    status, res = post(app, "/api/compare", {"manifest": manifest(repo, "mlp_block"), "candidate": "mock",
-                                             "inject": "perturb", "target": "act1"})
+    status, res = post(
+        app,
+        "/api/compare",
+        {"manifest": manifest(repo, "mlp_block"), "candidate": "mock", "inject": "perturb", "target": "act1"},
+    )
     assert res["result"]["status"] == "fail"
     assert res["result"]["attribution"]["operation"] == "act1"
-    status, res = post(app, "/api/fuzz", {"manifest": manifest(repo, "matmul_relu"), "candidate": "mock",
-                                          "inject": "remainder-bug", "cases": 40, "seed": 42})
+    status, res = post(
+        app,
+        "/api/fuzz",
+        {
+            "manifest": manifest(repo, "matmul_relu"),
+            "candidate": "mock",
+            "inject": "remainder-bug",
+            "cases": 40,
+            "seed": 42,
+        },
+    )
     assert res["result"]["summary"]["failed"] > 0
     assert res["result"]["minimized"]["operations"] == 1
 

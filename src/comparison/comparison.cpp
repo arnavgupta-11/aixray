@@ -1,13 +1,14 @@
 #include "aixray/comparison.hpp"
+#include "aixray/text.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <set>
 #include <sstream>
 #include <tuple>
 #include <unordered_map>
-#include <cstdio>
 
 #include "aixray/environment.hpp"
 #include "aixray/json.hpp"
@@ -37,14 +38,6 @@ bool ComparisonResult::pass() const {
 }
 
 namespace {
-
-std::string squote(const std::string& s) { return "'" + s + "'"; }
-
-std::string num(double v) {
-  char buf[32];
-  std::snprintf(buf, sizeof buf, "%.6g", v);
-  return buf;
-}
 
 std::vector<std::int64_t> unravel(std::int64_t flat, const std::vector<std::int64_t>& shape) {
   std::vector<std::int64_t> index(shape.size(), 0);
@@ -104,8 +97,9 @@ std::vector<std::string> hypotheses_for(const Operation& op, const TensorCompari
   if (out.mismatches + out.non_finite_mismatches == 1) {
     h.emplace_back("a single wrong element points to an indexing or boundary error rather than a precision issue");
   } else if (out.max_rel_error < 1e-2 && out.non_finite_mismatches == 0) {
-    h.emplace_back("small, widespread errors point to different arithmetic precision or summation order; "
-                   "check whether the tolerance fits the dtype");
+    h.emplace_back(
+        "small, widespread errors point to different arithmetic precision or summation order; "
+        "check whether the tolerance fits the dtype");
   }
   switch (op.type) {
     case OpType::MatMul:
@@ -124,9 +118,7 @@ std::vector<std::string> hypotheses_for(const Operation& op, const TensorCompari
     case OpType::Multiply:
       h.emplace_back(std::string(to_string(op.type)) + ": broadcasting or stride handling of an operand");
       break;
-    case OpType::ReLU:
-      h.emplace_back("relu: handling of NaN or negative zero");
-      break;
+    case OpType::ReLU: h.emplace_back("relu: handling of NaN or negative zero"); break;
   }
   return h;
 }
@@ -149,11 +141,12 @@ void attribute(const Workload& w, ComparisonResult& result, Diagnostics& diag) {
 
     if (!inputs_ok) {
       a.status = Attribution::Status::Unknown;
-      a.facts.push_back("operation " + squote(op.id) + " is the first with a differing output, but some of its "
+      a.facts.push_back("operation " + single_quoted(op.id) +
+                        " is the first with a differing output, but some of its "
                         "inputs already differ");
       diag.report(codes::kDivergenceUnknown,
-                  "Cannot localize the divergence: the inputs of the first divergent operation " + squote(op.id) +
-                      " already differ between the runs",
+                  "Cannot localize the divergence: the inputs of the first divergent operation " +
+                      single_quoted(op.id) + " already differ between the runs",
                   path, op.source);
       return;
     }
@@ -161,17 +154,19 @@ void attribute(const Workload& w, ComparisonResult& result, Diagnostics& diag) {
     a.operation = op.id;
     std::string inputs;
     for (const auto& in : op.inputs) inputs += (inputs.empty() ? "" : ", ") + in;
-    a.facts.push_back("operations before " + squote(op.id) + " in execution order (" + std::to_string(position - 1) +
-                      ") produce results within tolerance");
-    a.facts.push_back("the inputs of " + squote(op.id) + " (" + inputs + ") match the reference within tolerance");
-    a.facts.push_back("its output " + squote(out.id) + " differs in " +
-                      std::to_string(out.mismatches + out.non_finite_mismatches) + " of " +
-                      std::to_string(out.count) + " elements");
+    a.facts.push_back("operations before " + single_quoted(op.id) + " in execution order (" +
+                      std::to_string(position - 1) + ") produce results within tolerance");
+    a.facts.push_back("the inputs of " + single_quoted(op.id) + " (" + inputs +
+                      ") match the reference within tolerance");
+    a.facts.push_back("its output " + single_quoted(out.id) + " differs in " +
+                      std::to_string(out.mismatches + out.non_finite_mismatches) + " of " + std::to_string(out.count) +
+                      " elements");
     a.hypotheses = hypotheses_for(op, out);
-    auto& d = diag.report(codes::kDivergenceLocalized,
-                          "Divergence starts at operation " + squote(op.id) + " (" +
-                              std::string(to_string(op.type)) + "): its inputs match the reference, its output does not",
-                          path, op.source);
+    auto& d =
+        diag.report(codes::kDivergenceLocalized,
+                    "Divergence starts at operation " + single_quoted(op.id) + " (" + std::string(to_string(op.type)) +
+                        "): its inputs match the reference, its output does not",
+                    path, op.source);
     d.hint = "inspect the candidate's " + std::string(to_string(op.type)) +
              " kernel for this input shape; see the report's hypotheses";
     return;
@@ -196,28 +191,31 @@ ComparisonResult compare_tensors(const Workload& w, const std::vector<HostTensor
       const std::string path = "/tensors/" + std::to_string(i);
       const std::string where = format_shape(tc.worst_index);
       if (tc.role == TensorRole::Input) {
-        auto& d = diag.report(codes::kInputsDiffer,
-                              "Input " + squote(tc.id) + " differs between the runs, so their results are not comparable",
-                              path, w.tensors[i].source);
+        auto& d = diag.report(
+            codes::kInputsDiffer,
+            "Input " + single_quoted(tc.id) + " differs between the runs, so their results are not comparable", path,
+            w.tensors[i].source);
         d.hint = "both runs must use the same manifest and seed";
       } else if (tc.non_finite_mismatches > 0) {
         auto& d = diag.report(codes::kNonFiniteMismatch,
-                              std::string(to_string(tc.role)) + " " + squote(tc.id) + ": " +
+                              std::string(to_string(tc.role)) + " " + single_quoted(tc.id) + ": " +
                                   std::to_string(tc.non_finite_mismatches) + " of " + std::to_string(tc.count) +
                                   " elements are NaN/Inf in only one run; first at " + where + " (reference " +
-                                  num(tc.worst_reference) + ", candidate " + num(tc.worst_candidate) + ")",
+                                  format_general(tc.worst_reference) + ", candidate " +
+                                  format_general(tc.worst_candidate) + ")",
                               path, w.tensors[i].source);
         d.expected = {"same NaN/Inf positions as the reference"};
         d.received = {std::to_string(tc.non_finite_mismatches) + " differing non-finite elements"};
       } else {
-        auto& d = diag.report(codes::kValueMismatch,
-                              std::string(to_string(tc.role)) + " " + squote(tc.id) + ": " +
-                                  std::to_string(tc.mismatches) + " of " + std::to_string(tc.count) +
-                                  " values outside tolerance; worst at " + where + " (reference " +
-                                  num(tc.worst_reference) + ", candidate " + num(tc.worst_candidate) + ")",
-                              path, w.tensors[i].source);
+        auto& d = diag.report(
+            codes::kValueMismatch,
+            std::string(to_string(tc.role)) + " " + single_quoted(tc.id) + ": " + std::to_string(tc.mismatches) +
+                " of " + std::to_string(tc.count) + " values outside tolerance; worst at " + where + " (reference " +
+                format_general(tc.worst_reference) + ", candidate " + format_general(tc.worst_candidate) + ")",
+            path, w.tensors[i].source);
         d.expected = {rule};
-        d.received = {"max abs error " + num(tc.max_abs_error), "max rel error " + num(tc.max_rel_error)};
+        d.received = {"max abs error " + format_general(tc.max_abs_error),
+                      "max rel error " + format_general(tc.max_rel_error)};
       }
     }
     result.tensors.push_back(std::move(tc));
@@ -257,7 +255,7 @@ std::optional<RunResult> repeated_run(const Workload& w, Backend& backend, int r
       Diagnostics d;
       auto& x = d.report(codes::kNondeterministic,
                          "Backend '" + backend.capabilities().name + "' produced different values for " +
-                             squote(w.tensors[i].id) + " on run " + std::to_string(k + 1) + " than on run 1",
+                             single_quoted(w.tensors[i].id) + " on run " + std::to_string(k + 1) + " than on run 1",
                          "/tensors/" + std::to_string(i), w.tensors[i].source);
       x.hint = backend.capabilities().deterministic
                    ? "the backend declares itself deterministic; look for races, uninitialized memory or atomics"
@@ -305,8 +303,8 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
   buffer << in.rdbuf();
   auto parsed = json::parse(buffer.str());
   if (!parsed.value || !parsed.value->is(json::Type::Object)) {
-    diag.report(codes::kInvalidResultFile, "'" + where + "' is not a JSON object" +
-                                               (parsed.error ? ": " + parsed.error->message : std::string()));
+    diag.report(codes::kInvalidResultFile,
+                "'" + where + "' is not a JSON object" + (parsed.error ? ": " + parsed.error->message : std::string()));
     return std::nullopt;
   }
   const json::Value& doc = *parsed.value;
@@ -322,7 +320,8 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
   }
   const json::Value* tensors = doc.find("tensors");
   if (tensors == nullptr || !tensors->is(json::Type::Array) || tensors->items.empty()) {
-    auto& d = diag.report(codes::kInvalidResultFile, "'" + where + "' holds no tensor values (the run did not complete)");
+    auto& d =
+        diag.report(codes::kInvalidResultFile, "'" + where + "' holds no tensor values (the run did not complete)");
     d.hint = "check the run's diagnostics; only successful runs can be compared";
     return std::nullopt;
   }
@@ -342,9 +341,11 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
     }
     if (entry == nullptr || values == nullptr || shape != t.shape || dtype == nullptr ||
         dtype->text != to_string(t.dtype)) {
-      auto& d = diag.report(codes::kRunsNotComparable,
-                            "Run file '" + where + "' does not match the manifest for tensor '" + t.id + "'" +
-                                (entry == nullptr ? " (missing)" : values == nullptr ? " (no values)" : " (shape or dtype differs)"));
+      auto& d = diag.report(codes::kRunsNotComparable, "Run file '" + where +
+                                                           "' does not match the manifest for tensor '" + t.id + "'" +
+                                                           (entry == nullptr    ? " (missing)"
+                                                            : values == nullptr ? " (no values)"
+                                                                                : " (shape or dtype differs)"));
       d.hint = "compare runs of the same manifest, written with `aixray run --output`";
       return std::nullopt;
     }
@@ -357,12 +358,12 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
       } else if (v.is(json::Type::String) && (v.text == "Infinity" || v.text == "-Infinity")) {
         numbers.push_back(v.text == "Infinity" ? INFINITY : -INFINITY);
       } else {
-        diag.report(codes::kInvalidResultFile, "Run file '" + where + "' has a non-numeric value in tensor '" + t.id + "'");
+        diag.report(codes::kInvalidResultFile,
+                    "Run file '" + where + "' has a non-numeric value in tensor '" + t.id + "'");
         return std::nullopt;
       }
     }
-    TensorDescriptor desc = t;
-    HostTensor host(desc);
+    HostTensor host(t);
     if (static_cast<std::int64_t>(numbers.size()) != host.element_count()) {
       diag.report(codes::kRunsNotComparable, "Run file '" + where + "' has " + std::to_string(numbers.size()) +
                                                  " values for tensor '" + t.id + "', expected " +
@@ -377,11 +378,6 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
 
 std::string comparison_json(const std::string& manifest_path, const Workload& w, const ComparisonResult& r,
                             const std::string& reproduce) {
-  auto list = [](const std::vector<std::string>& v) {
-    std::string s = "[";
-    for (std::size_t i = 0; i < v.size(); ++i) s += (i > 0 ? "," : "") + json::quote(v[i]);
-    return s + "]";
-  };
   std::string out = "{\"format\":\"aixray.compare.v1\"";
   out += ",\"manifest\":" + json::quote(manifest_path);
   out += std::string(",\"status\":") + (r.pass() ? "\"pass\"" : r.executed ? "\"fail\"" : "\"error\"");
@@ -392,19 +388,22 @@ std::string comparison_json(const std::string& manifest_path, const Workload& w,
   out += ",\"tolerance\":{\"atol\":" + json_value(r.tolerance.atol) + ",\"rtol\":" + json_value(r.tolerance.rtol) + "}";
   out += ",\"environment\":" + to_json(collect_environment());
   out += ",\"attribution\":{\"status\":" + json::quote(to_string(r.attribution.status));
-  out += ",\"operation\":" + (r.attribution.operation.empty() ? std::string("null") : json::quote(r.attribution.operation));
-  out += ",\"facts\":" + list(r.attribution.facts) + ",\"hypotheses\":" + list(r.attribution.hypotheses) + "}";
+  out += ",\"operation\":" +
+         (r.attribution.operation.empty() ? std::string("null") : json::quote(r.attribution.operation));
+  out += ",\"facts\":" + json::string_array(r.attribution.facts) +
+         ",\"hypotheses\":" + json::string_array(r.attribution.hypotheses) + "}";
   out += ",\"diagnostics\":[";
   for (std::size_t i = 0; i < r.diagnostics.size(); ++i) out += (i > 0 ? "," : "") + to_json(r.diagnostics[i]);
   out += "],\"tensors\":[";
   for (std::size_t i = 0; i < r.tensors.size(); ++i) {
     const auto& t = r.tensors[i];
     std::string index = "[";
-    for (std::size_t k = 0; k < t.worst_index.size(); ++k) index += (k > 0 ? "," : "") + std::to_string(t.worst_index[k]);
+    for (std::size_t k = 0; k < t.worst_index.size(); ++k)
+      index += (k > 0 ? "," : "") + std::to_string(t.worst_index[k]);
     index += "]";
-    out += std::string(i > 0 ? "," : "") + "{\"id\":" + json::quote(t.id) + ",\"role\":" + json::quote(to_string(t.role)) +
-           ",\"pass\":" + (t.pass() ? "true" : "false") + ",\"count\":" + std::to_string(t.count) +
-           ",\"mismatches\":" + std::to_string(t.mismatches) +
+    out += std::string(i > 0 ? "," : "") + "{\"id\":" + json::quote(t.id) +
+           ",\"role\":" + json::quote(to_string(t.role)) + ",\"pass\":" + (t.pass() ? "true" : "false") +
+           ",\"count\":" + std::to_string(t.count) + ",\"mismatches\":" + std::to_string(t.mismatches) +
            ",\"non_finite_mismatches\":" + std::to_string(t.non_finite_mismatches) +
            ",\"max_abs_error\":" + json_value(t.max_abs_error) + ",\"max_rel_error\":" + json_value(t.max_rel_error);
     if (!t.worst_index.empty()) {

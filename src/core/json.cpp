@@ -164,9 +164,7 @@ class Parser {
         expect_literal("false");
         v.type = Type::Bool;
         break;
-      case 'n':
-        expect_literal("null");
-        break;
+      case 'n': expect_literal("null"); break;
       default:
         if (c == '-' || (c >= '0' && c <= '9')) {
           parse_number(v);
@@ -294,8 +292,7 @@ class Parser {
           append_utf8(out, cp);
           break;
         }
-        default:
-          fail("invalid escape sequence '\\" + printable(e) + "'");
+        default: fail("invalid escape sequence '\\" + printable(e) + "'");
       }
     }
   }
@@ -390,6 +387,15 @@ std::string quote(std::string_view text) {
   }
   out += '"';
   return out;
+}
+
+std::string string_array(const std::vector<std::string>& values, std::string_view separator) {
+  std::string out = "[";
+  for (std::size_t i = 0; i < values.size(); ++i) {
+    if (i > 0) out += separator;
+    out += quote(values[i]);
+  }
+  return out + "]";
 }
 
 std::string format_number(double value) {

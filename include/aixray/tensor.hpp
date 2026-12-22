@@ -51,8 +51,7 @@ bool is_row_major(std::span<const std::int64_t> shape, std::span<const std::int6
 
 // True if no two distinct indices can map to the same element. This is a
 // sufficient check (sorted-stride test), so `false` means "may overlap".
-bool provably_non_overlapping(std::span<const std::int64_t> shape,
-                              std::span<const std::int64_t> strides);
+bool provably_non_overlapping(std::span<const std::int64_t> shape, std::span<const std::int64_t> strides);
 
 // How a graph input is filled with values. Values are generated in logical
 // row-major order, so the same tensor with a different layout gets the same
@@ -63,9 +62,9 @@ std::string_view to_string(InitKind kind);
 
 struct InitSpec {
   InitKind kind = InitKind::Uniform;
-  double low = -1.0;   // uniform: [low, high)
+  double low = -1.0;  // uniform: [low, high)
   double high = 1.0;
-  double mean = 0.0;   // normal
+  double mean = 0.0;  // normal
   double stddev = 1.0;
   double value = 0.0;  // constant
 };
@@ -76,9 +75,9 @@ struct TensorDescriptor {
   DType dtype = DType::F32;
   Layout layout = Layout::Contiguous;
   std::vector<std::int64_t> strides;
-  InitSpec init;              // used only when the tensor is a graph input
+  InitSpec init;  // used only when the tensor is a graph input
   bool init_declared = false;
-  json::SourcePos source;     // position of the tensor object in the manifest
+  json::SourcePos source;  // position of the tensor object in the manifest
 
   std::size_t rank() const { return shape.size(); }
 };

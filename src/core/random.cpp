@@ -58,9 +58,7 @@ void fill_input(HostTensor& tensor, std::uint64_t workload_seed) {
   for_each_index(desc.shape, [&](std::span<const std::int64_t> index) {
     double value = 0.0;
     switch (spec.kind) {
-      case InitKind::Uniform:
-        value = spec.low + (spec.high - spec.low) * rng.uniform01();
-        break;
+      case InitKind::Uniform: value = spec.low + (spec.high - spec.low) * rng.uniform01(); break;
       case InitKind::Normal: {
         // Box-Muller; u1 in (0, 1] so the logarithm is finite.
         const double u1 = 1.0 - rng.uniform01();
@@ -68,9 +66,7 @@ void fill_input(HostTensor& tensor, std::uint64_t workload_seed) {
         value = spec.mean + spec.stddev * std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * std::numbers::pi * u2);
         break;
       }
-      case InitKind::Constant:
-        value = spec.value;
-        break;
+      case InitKind::Constant: value = spec.value; break;
     }
     tensor.store(tensor.offset_of(index), value);
   });

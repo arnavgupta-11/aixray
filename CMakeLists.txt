@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(aixray
-  VERSION 0.1.0
+  VERSION 0.1.1
   DESCRIPTION "Portable AI workload validation, differential testing, fuzzing, and performance regression diagnosis"
   LANGUAGES CXX)
 
@@ -42,6 +42,7 @@ endif()
 
 add_library(aixray_core
   src/core/json.cpp
+  src/core/text.cpp
   src/core/tensor.cpp
   src/core/operation.cpp
   src/core/graph.cpp
@@ -73,7 +74,17 @@ target_compile_definitions(aixray_core PRIVATE
   AIXRAY_VERSION="${PROJECT_VERSION}"
   AIXRAY_BUILD_TYPE="$<IF:$<CONFIG:>,unspecified,$<CONFIG>>")
 
-add_executable(aixray src/cli/main.cpp)
+add_executable(aixray
+  src/cli/main.cpp
+  src/cli/common.cpp
+  src/cli/commands/validate.cpp
+  src/cli/commands/run.cpp
+  src/cli/commands/compare.cpp
+  src/cli/commands/fuzz.cpp
+  src/cli/commands/benchmark.cpp
+  src/cli/commands/regression.cpp
+  src/cli/commands/report.cpp
+  src/cli/commands/backends.cpp)
 target_link_libraries(aixray PRIVATE aixray_core aixray_warnings)
 target_compile_definitions(aixray PRIVATE AIXRAY_VERSION="${PROJECT_VERSION}")
 

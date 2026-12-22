@@ -47,15 +47,15 @@
     </section>
 
     <section class="pane tool-pane" aria-label="Actions and results">
-      <nav class="tabs" role="tablist">
-        <button role="tab" class="tab active" data-tab="validate">Validate</button>
-        <button role="tab" class="tab" data-tab="run">Run</button>
-        <button role="tab" class="tab" data-tab="compare">Compare</button>
-        <button role="tab" class="tab" data-tab="fuzz">Fuzz</button>
-        <button role="tab" class="tab" data-tab="benchmark">Benchmark</button>
+      <nav class="tabs" role="tablist" aria-label="Actions">
+        <button role="tab" class="tab active" id="tab-validate" data-tab="validate" aria-controls="panel-validate" aria-selected="true" tabindex="0">Validate</button>
+        <button role="tab" class="tab" id="tab-run" data-tab="run" aria-controls="panel-run" aria-selected="false" tabindex="-1">Run</button>
+        <button role="tab" class="tab" id="tab-compare" data-tab="compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">Compare</button>
+        <button role="tab" class="tab" id="tab-fuzz" data-tab="fuzz" aria-controls="panel-fuzz" aria-selected="false" tabindex="-1">Fuzz</button>
+        <button role="tab" class="tab" id="tab-benchmark" data-tab="benchmark" aria-controls="panel-benchmark" aria-selected="false" tabindex="-1">Benchmark</button>
       </nav>
 
-      <div class="tab-panel" data-panel="validate">
+      <div class="tab-panel" id="panel-validate" role="tabpanel" aria-labelledby="tab-validate" data-panel="validate">
         <p class="lead">Check the manifest's schema, graph structure and operation contracts. Pick a backend to also check that it can run the workload.</p>
         <div class="form-row">
           <label>Backend check <select data-field="backend" data-backends="optional"></select></label>
@@ -63,7 +63,7 @@
         </div>
       </div>
 
-      <div class="tab-panel" data-panel="run" hidden>
+      <div class="tab-panel" id="panel-run" role="tabpanel" aria-labelledby="tab-run" data-panel="run" hidden>
         <p class="lead">Generate inputs from the manifest's seed, execute on one backend, and inspect every tensor.</p>
         <div class="form-row">
           <label>Backend <select data-field="backend" data-backends="all"></select></label>
@@ -72,7 +72,7 @@
         </div>
       </div>
 
-      <div class="tab-panel" data-panel="compare" hidden>
+      <div class="tab-panel" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" data-panel="compare" hidden>
         <p class="lead">Differential test: run a trusted reference and a candidate on the same inputs and compare every tensor. AIXRay names the first operation where they diverge.</p>
         <div class="form-row">
           <label>Reference <select data-field="reference" data-backends="all" data-default="cpu"></select></label>
@@ -87,7 +87,7 @@
         </div>
       </div>
 
-      <div class="tab-panel" data-panel="fuzz" hidden>
+      <div class="tab-panel" id="panel-fuzz" role="tabpanel" aria-labelledby="tab-fuzz" data-panel="fuzz" hidden>
         <p class="lead">Generate variants of the workload (boundary shapes, edge values, new seeds), compare each one, and shrink the first failure to a minimal reproducer.</p>
         <div class="form-row">
           <label>Reference <select data-field="reference" data-backends="all" data-default="cpu"></select></label>
@@ -104,7 +104,7 @@
         </div>
       </div>
 
-      <div class="tab-panel" data-panel="benchmark" hidden>
+      <div class="tab-panel" id="panel-benchmark" role="tabpanel" aria-labelledby="tab-benchmark" data-panel="benchmark" hidden>
         <p class="lead">Measure execution time with warm-up and repeated runs. Collect runs into a baseline and a current set to check for regressions; a definitive verdict needs at least 3 runs on each side.</p>
         <div class="form-row">
           <label>Backend <select data-field="backend" data-backends="all"></select></label>
@@ -114,8 +114,8 @@
           <button class="btn primary" data-action="benchmark">Benchmark</button>
         </div>
         <div class="sets">
-          <div class="set"><strong>Baseline</strong> <span id="baseline-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-baseline">Clear</button></div>
-          <div class="set"><strong>Current</strong> <span id="current-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-current">Clear</button></div>
+          <div class="set"><strong>Baseline</strong> <span id="baseline-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-baseline" aria-label="Clear baseline runs">Clear</button></div>
+          <div class="set"><strong>Current</strong> <span id="current-count" class="pill">0 runs</span> <button class="btn ghost small" id="clear-current" aria-label="Clear current runs">Clear</button></div>
           <button class="btn" id="regression-btn" disabled>Check for regression</button>
         </div>
       </div>
@@ -129,7 +129,7 @@
     <h2>Using AIXRay</h2>
     <ol>
       <li>Load an example or paste a manifest. The graph below the editor updates as you type.</li>
-      <li><strong>Validate</strong> finds schema, graph and contract errors; click a diagnostic to jump to its line.</li>
+      <li><strong>Validate</strong> finds schema, graph and contract errors; click a diagnostic (or press Enter on it) to jump to its line.</li>
       <li><strong>Run</strong> executes on one backend and shows statistics, histograms and checksums for every tensor.</li>
       <li><strong>Compare</strong> runs a reference and a candidate. Choose the <em>mock</em> candidate to inject faults and watch AIXRay locate them.</li>
       <li><strong>Fuzz</strong> searches for inputs and shapes that break the candidate; try <em>mock</em> with <em>remainder-bug</em> on the matmul example.</li>

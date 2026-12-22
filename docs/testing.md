@@ -5,7 +5,9 @@ kernels are checked against an independent implementation, and the whole
 suite runs under sanitizers in CI.
 
 ```bash
-cmake --preset dev && cmake --build --preset dev && ctest --preset dev    # everything
+scripts/check.sh            # what CI runs: format, lint, clang-tidy, types, build, every test
+scripts/check.sh --browser  # also the web app in headless Chrome
+cmake --preset dev && cmake --build --preset dev && ctest --preset dev    # just build and test
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan # under ASan + UBSan
 scripts/run_tests.sh                                                      # both, plus a summary
 ```
@@ -18,12 +20,15 @@ scripts/run_tests.sh                                                      # both
 | Example fixtures | `examples/valid`, `examples/invalid` | `cli.valid.*`, `cli.run.*`, `cli.invalid.*` | every valid example validates and runs; every invalid example fails with the code in its file name |
 | CLI workflows | `tests/integration/` | `cli.*` | compare pass/fail, fuzz finds and minimizes the remainder bug, unknown backend, JSON output, and a full run → compare-files → save-failure → replay → benchmark → regression → fuzz → report chain |
 | Regression fixtures | `tests/regression/` | `regression.*` | minimized failures that must keep being detected (remainder bug; layernorm cancellation in `cpu-fast`) |
-| NumPy cross-check | `python/tests/test_cpu_reference.py` | `python.cpu_reference` | each operation's output recomputed from its recorded inputs in float64 NumPy, agreeing within 4 ulp; generated workloads (broadcasting, transposed/padded strides, axis 0, f64, normal inputs); inputs bit-identical to `python/aixray/rng.py`; reproducibility and layout independence |
+| NumPy cross-check | `python/tests/test_cpu_reference.py` | `python.cpu_reference` | each operation's output recomputed from its recorded inputs in float64 NumPy, agreeing within 4·eps relative plus 4·eps absolute (eps of the tensor's dtype); generated workloads (broadcasting, transposed/padded strides, axis 0, f64, normal inputs); inputs bit-identical to `python/aixray/rng.py`; reproducibility and layout independence |
 | Web app | `python/tests/test_ui_server.py` | same | every endpoint, token and Host checks, path traversal, input validation |
+| Web app in Chrome | `python/tests/e2e_ui.py` | `check.sh --browser` | confirmations before replacing unsaved edits or clearing runs; keyboard-only tabs (arrow keys, Home, End) and diagnostics; visible focus; no sideways scrolling, clipped tabs or squeezed text at 375 px; text contrast ≥ 4.5:1 |
 | JSON fuzz target | `tests/fuzz/json_fuzzer.cpp` | `fuzz.json_corpus` | replays the seed corpus; with Clang, a libFuzzer binary (CI runs it for 60 s) |
 
 The Python tests run when Python 3 with `numpy` and `pytest` is available
-(`pip install numpy pytest`); CMake skips them otherwise and says so.
+(`pip install -r python/requirements-dev.txt`). CMake skips them otherwise
+and says so; `scripts/check.sh` refuses to run without them, so the check
+cannot pass while silently skipping them.
 
 ## Sanitizers
 
@@ -67,3 +72,13 @@ Two kinds:
   passing; add a generated workload there if it exercises a new path.
 - A bug found by fuzzing: save the minimized manifest in `tests/regression/`
   and add a `regression.*` test in `tests/CMakeLists.txt`.
+
+## Verification results for v0.1.1
+
+| Check | Result |
+|---|---|
+| `scripts/check.sh --browser` (GCC 13 Debug, `-Werror`) | all steps pass: clang-format, ruff, mypy, clang-tidy (0 findings), 47/47 CTest, 30/30 browser checks |
+| Clang 18 Release, `-Werror` | 47/47 |
+| GCC ASan + UBSan | 47/47, no reports |
+| CLI output before vs after the refactor | identical for 72 commands (timings excepted); an independent review repeated this with 160+ commands |
+| `check.sh` negative tests | fails on a planted format error, type error, failing test and clang-tidy finding |

@@ -19,22 +19,74 @@ namespace codes {
 
 std::span<const CodeInfo> all() {
   static constexpr std::array kAll{
-      kFileUnreadable, kMalformedJson, kRootNotObject, kMissingField, kWrongType,
-      kUnsupportedSchema, kUnknownField, kDuplicateKey, kInvalidValue, kEmptyList,
-      kInvalidTensorId, kDuplicateTensorId, kInvalidRank, kInvalidDimension, kUnknownDType,
-      kUnknownLayout, kStridesRankMismatch, kInvalidStride, kLayoutStrideMismatch,
-      kTensorTooLarge, kStridesMayOverlap, kInvalidInit, kInitIgnored,
-      kInvalidOpId, kDuplicateOpId, kUnsupportedOp, kWrongInputCount, kWrongOutputCount,
-      kUnknownTensor, kMultipleProducers, kInPlaceOperation, kInvalidAttribute, kCycle,
-      kUnusedTensor, kOutputNotProduced,
-      kDTypeMismatch, kDTypeNotSupportedByOp, kOutputShapeMismatch, kNotBroadcastable, kRankNotSupportedByOp,
-      kInnerDimMismatch, kNormParamShape, kOutputMayOverlap,
-      kUnknownBackend, kOpNotSupportedByBackend, kDTypeNotSupportedByBackend, kLayoutNotSupportedByBackend,
-      kBackendNotAllowed, kExecutionFailed, kMemoryLimit, kNonFiniteOutput, kRankNotSupportedByBackend,
-      kInvalidBackendOption, kPluginLoadFailed,
-      kValueMismatch, kNonFiniteMismatch, kInputsDiffer, kRunsNotComparable, kNondeterministic,
-      kDivergenceLocalized, kInvalidResultFile, kDivergenceUnknown,
-      kPossibleRegression, kRegression, kConditionsDiffer, kWorkloadsDiffer, kHighVariance, kFewIterations,
+      kFileUnreadable,
+      kMalformedJson,
+      kRootNotObject,
+      kMissingField,
+      kWrongType,
+      kUnsupportedSchema,
+      kUnknownField,
+      kDuplicateKey,
+      kInvalidValue,
+      kEmptyList,
+      kInvalidTensorId,
+      kDuplicateTensorId,
+      kInvalidRank,
+      kInvalidDimension,
+      kUnknownDType,
+      kUnknownLayout,
+      kStridesRankMismatch,
+      kInvalidStride,
+      kLayoutStrideMismatch,
+      kTensorTooLarge,
+      kStridesMayOverlap,
+      kInvalidInit,
+      kInitIgnored,
+      kInvalidOpId,
+      kDuplicateOpId,
+      kUnsupportedOp,
+      kWrongInputCount,
+      kWrongOutputCount,
+      kUnknownTensor,
+      kMultipleProducers,
+      kInPlaceOperation,
+      kInvalidAttribute,
+      kCycle,
+      kUnusedTensor,
+      kOutputNotProduced,
+      kDTypeMismatch,
+      kDTypeNotSupportedByOp,
+      kOutputShapeMismatch,
+      kNotBroadcastable,
+      kRankNotSupportedByOp,
+      kInnerDimMismatch,
+      kNormParamShape,
+      kOutputMayOverlap,
+      kUnknownBackend,
+      kOpNotSupportedByBackend,
+      kDTypeNotSupportedByBackend,
+      kLayoutNotSupportedByBackend,
+      kBackendNotAllowed,
+      kExecutionFailed,
+      kMemoryLimit,
+      kNonFiniteOutput,
+      kRankNotSupportedByBackend,
+      kInvalidBackendOption,
+      kPluginLoadFailed,
+      kValueMismatch,
+      kNonFiniteMismatch,
+      kInputsDiffer,
+      kRunsNotComparable,
+      kNondeterministic,
+      kDivergenceLocalized,
+      kInvalidResultFile,
+      kDivergenceUnknown,
+      kPossibleRegression,
+      kRegression,
+      kConditionsDiffer,
+      kWorkloadsDiffer,
+      kHighVariance,
+      kFewIterations,
       kImprovement,
   };
   return kAll;
@@ -42,8 +94,7 @@ std::span<const CodeInfo> all() {
 
 }  // namespace codes
 
-Diagnostic& Diagnostics::report(const CodeInfo& info, std::string message, std::string path,
-                                json::SourcePos pos) {
+Diagnostic& Diagnostics::report(const CodeInfo& info, std::string message, std::string path, json::SourcePos pos) {
   Diagnostic d;
   d.code = std::string(info.code);
   d.severity = info.severity;
@@ -56,8 +107,8 @@ Diagnostic& Diagnostics::report(const CodeInfo& info, std::string message, std::
 }
 
 std::size_t Diagnostics::count(Severity severity) const {
-  return static_cast<std::size_t>(std::count_if(
-      items_.begin(), items_.end(), [severity](const Diagnostic& d) { return d.severity == severity; }));
+  return static_cast<std::size_t>(
+      std::count_if(items_.begin(), items_.end(), [severity](const Diagnostic& d) { return d.severity == severity; }));
 }
 
 namespace {
@@ -68,16 +119,6 @@ std::string join(const std::vector<std::string>& parts, std::string_view separat
     if (i > 0) out += separator;
     out += parts[i];
   }
-  return out;
-}
-
-std::string json_string_array(const std::vector<std::string>& values) {
-  std::string out = "[";
-  for (std::size_t i = 0; i < values.size(); ++i) {
-    if (i > 0) out += ",";
-    out += json::quote(values[i]);
-  }
-  out += "]";
   return out;
 }
 
@@ -111,8 +152,8 @@ std::string to_json(const Diagnostic& d) {
   } else {
     out += ",\"line\":null,\"column\":null";
   }
-  out += ",\"expected\":" + json_string_array(d.expected);
-  out += ",\"received\":" + json_string_array(d.received);
+  out += ",\"expected\":" + json::string_array(d.expected);
+  out += ",\"received\":" + json::string_array(d.received);
   out += ",\"hint\":" + json::quote(d.hint);
   out += "}";
   return out;

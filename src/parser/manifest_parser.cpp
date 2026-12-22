@@ -12,6 +12,7 @@
 
 #include "aixray/graph.hpp"
 #include "aixray/manifest.hpp"
+#include "aixray/text.hpp"
 
 namespace aixray {
 
@@ -31,8 +32,6 @@ constexpr std::size_t kMaxIdentifierLength = 128;
 
 // ---------------------------------------------------------------------------
 // Small helpers
-
-std::string squote(std::string_view s) { return "'" + std::string(s) + "'"; }
 
 // RFC 6901 reference token escaping.
 std::string pointer_token(std::string_view key) {
@@ -107,9 +106,7 @@ std::optional<std::string> closest_match(std::string_view word, const Range& can
   return best;
 }
 
-std::vector<std::string> to_strings(std::span<const std::string_view> values) {
-  return {values.begin(), values.end()};
-}
+std::vector<std::string> to_strings(std::span<const std::string_view> values) { return {values.begin(), values.end()}; }
 
 std::string describe(const Value& v) {
   switch (v.type) {
@@ -155,30 +152,30 @@ class Reader {
   bool check_graph(Workload& w, const Value& root);
 };
 
-void Reader::check_members(const Value& object, const std::string& path,
-                           std::span<const std::string_view> allowed) {
+void Reader::check_members(const Value& object, const std::string& path, std::span<const std::string_view> allowed) {
   for (std::size_t i = 0; i < object.keys.size(); ++i) {
     const std::string& key = object.keys[i];
     for (std::size_t j = 0; j < i; ++j) {
       if (object.keys[j] == key) {
-        auto& d = diag_.report(codes::kDuplicateKey, "Key " + squote(key) + " appears more than once in this object",
-                               child(path, key), object.key_pos[i]);
+        auto& d =
+            diag_.report(codes::kDuplicateKey, "Key " + single_quoted(key) + " appears more than once in this object",
+                         child(path, key), object.key_pos[i]);
         d.hint = "remove one of the duplicate entries; JSON readers disagree on which one wins";
         break;
       }
     }
     if (std::find(allowed.begin(), allowed.end(), key) == allowed.end()) {
-      auto& d = diag_.report(codes::kUnknownField, "Unknown field " + squote(key) + " is ignored",
+      auto& d = diag_.report(codes::kUnknownField, "Unknown field " + single_quoted(key) + " is ignored",
                              child(path, key), object.key_pos[i]);
-      if (auto suggestion = closest_match(key, allowed)) d.hint = "did you mean " + squote(*suggestion) + "?";
+      if (auto suggestion = closest_match(key, allowed)) d.hint = "did you mean " + single_quoted(*suggestion) + "?";
     }
   }
 }
 
 void Reader::type_mismatch(const Value& v, std::string_view expected, const std::string& path) {
-  auto& d = diag_.report(codes::kWrongType,
-                         "Expected " + std::string(expected) + ", got " + std::string(json::type_name(v.type)), path,
-                         v.pos);
+  auto& d =
+      diag_.report(codes::kWrongType,
+                   "Expected " + std::string(expected) + ", got " + std::string(json::type_name(v.type)), path, v.pos);
   d.expected = {std::string(expected)};
   d.received = {describe(v)};
 }
@@ -188,7 +185,7 @@ const Value* Reader::field(const Value& object, std::string_view key, Type type,
   const Value* v = object.find(key);
   if (v == nullptr) {
     if (required) {
-      diag_.report(codes::kMissingField, "Missing required field " + squote(key),
+      diag_.report(codes::kMissingField, "Missing required field " + single_quoted(key),
                    path.empty() ? std::string() : path, object.pos);
     }
     return nullptr;
@@ -250,8 +247,9 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
 
   if (const Value* id = field(v, "id", Type::String, path, true)) {
     if (!valid_identifier(id->text)) {
-      auto& d = diag_.report(codes::kInvalidTensorId, "Tensor id " + json::quote(id->text) + " is not a valid identifier",
-                             child(path, "id"), id->pos);
+      auto& d =
+          diag_.report(codes::kInvalidTensorId, "Tensor id " + json::quote(id->text) + " is not a valid identifier",
+                       child(path, "id"), id->pos);
       d.expected = {std::string(kIdentifierRule)};
       ok = false;
     } else {
@@ -260,7 +258,7 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   } else {
     ok = false;
   }
-  const std::string label = t.id.empty() ? "this tensor" : "tensor " + squote(t.id);
+  const std::string label = t.id.empty() ? "this tensor" : "tensor " + single_quoted(t.id);
 
   if (const Value* shape = field(v, "shape", Type::Array, path, true)) {
     const std::string shape_path = child(path, "shape");
@@ -279,10 +277,10 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
         if (!dim) {
           ok = false;
         } else if (*dim < 1) {
-          auto& d = diag_.report(codes::kInvalidDimension,
-                                 "Dimension " + std::to_string(k) + " of " + label + " must be at least 1, got " +
-                                     std::to_string(*dim),
-                                 child(shape_path, k), shape->items[k].pos);
+          auto& d = diag_.report(
+              codes::kInvalidDimension,
+              "Dimension " + std::to_string(k) + " of " + label + " must be at least 1, got " + std::to_string(*dim),
+              child(shape_path, k), shape->items[k].pos);
           d.expected = {"integer >= 1"};
           d.received = {std::to_string(*dim)};
           if (*dim == 0) d.hint = "zero-sized tensors are not supported in schema 1.0";
@@ -305,7 +303,7 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
       d.expected = to_strings(dtype_names());
       d.received = {dtype->text};
       if (auto alias = dtype_from_alias(dtype->text)) {
-        d.hint = "use the canonical name " + squote(to_string(*alias));
+        d.hint = "use the canonical name " + single_quoted(to_string(*alias));
       }
       ok = false;
     }
@@ -322,7 +320,7 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
       d.expected = to_strings(layout_names());
       d.received = {layout->text};
       if (auto suggestion = closest_match(layout->text, layout_names())) {
-        d.hint = "did you mean " + squote(*suggestion) + "?";
+        d.hint = "did you mean " + single_quoted(*suggestion) + "?";
       }
       ok = false;
     }
@@ -348,10 +346,10 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
 
   // Size checks need a complete, valid shape.
   const auto count = checked_element_count(t.shape);
-  const auto max_elements =
-      std::numeric_limits<std::int64_t>::max() / static_cast<std::int64_t>(element_size(t.dtype));
+  const auto max_elements = std::numeric_limits<std::int64_t>::max() / static_cast<std::int64_t>(element_size(t.dtype));
   if (!count || *count > max_elements) {
-    diag_.report(codes::kTensorTooLarge, "Size in bytes of " + label + " " + format_shape(t.shape) + " does not fit in 64 bits",
+    diag_.report(codes::kTensorTooLarge,
+                 "Size in bytes of " + label + " " + format_shape(t.shape) + " does not fit in 64 bits",
                  child(path, "shape"), v.find("shape")->pos);
     return std::nullopt;
   }
@@ -370,7 +368,7 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   const std::string strides_path = child(path, "strides");
   if (strides->items.size() != t.shape.size()) {
     auto& d = diag_.report(codes::kStridesRankMismatch,
-                           "Tensor " + squote(t.id) + " has rank " + std::to_string(t.shape.size()) + " but " +
+                           "Tensor " + single_quoted(t.id) + " has rank " + std::to_string(t.shape.size()) + " but " +
                                std::to_string(strides->items.size()) + " strides",
                            strides_path, strides->pos);
     d.expected = {std::to_string(t.shape.size()) + " strides"};
@@ -382,10 +380,10 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
     if (!stride) {
       ok = false;
     } else if (*stride < 1) {
-      auto& d = diag_.report(codes::kInvalidStride,
-                             "Stride " + std::to_string(k) + " of " + label + " must be at least 1, got " +
-                                 std::to_string(*stride),
-                             child(strides_path, k), strides->items[k].pos);
+      auto& d = diag_.report(
+          codes::kInvalidStride,
+          "Stride " + std::to_string(k) + " of " + label + " must be at least 1, got " + std::to_string(*stride),
+          child(strides_path, k), strides->items[k].pos);
       d.expected = {"integer >= 1 (in elements)"};
       d.received = {std::to_string(*stride)};
       if (*stride == 0) d.hint = "broadcast (zero) strides are not supported in schema 1.0";
@@ -397,15 +395,17 @@ std::optional<TensorDescriptor> Reader::read_tensor(const Value& v, const std::s
   if (!ok) return std::nullopt;
 
   if (!checked_storage_extent(t.shape, t.strides)) {
-    diag_.report(codes::kTensorTooLarge, "Storage reachable through the strides of " + label + " does not fit in 64 bits",
-                 strides_path, strides->pos);
+    diag_.report(codes::kTensorTooLarge,
+                 "Storage reachable through the strides of " + label + " does not fit in 64 bits", strides_path,
+                 strides->pos);
     return std::nullopt;
   }
 
   if (t.layout == Layout::Contiguous && !is_row_major(t.shape, t.strides)) {
-    auto& d = diag_.report(codes::kLayoutStrideMismatch,
-                           "Tensor " + squote(t.id) + " is declared contiguous but its strides are not row-major",
-                           strides_path, strides->pos);
+    auto& d =
+        diag_.report(codes::kLayoutStrideMismatch,
+                     "Tensor " + single_quoted(t.id) + " is declared contiguous but its strides are not row-major",
+                     strides_path, strides->pos);
     d.expected = {"strides " + format_shape_strides(row_major_strides(t.shape)) + " (row-major)"};
     d.received = {"strides " + format_shape_strides(t.strides)};
     d.hint = "use \"layout\": \"strided\" for non-contiguous views, or remove \"strides\"";
@@ -456,14 +456,15 @@ std::optional<InitSpec> Reader::read_init(const Value& v, const std::string& pat
     bool duplicate = false;
     for (std::size_t j = 0; j < i; ++j) duplicate = duplicate || v.keys[j] == key;
     if (duplicate) {
-      diag_.report(codes::kDuplicateKey, "Key " + squote(key) + " appears more than once", child(path, key), v.key_pos[i]);
+      diag_.report(codes::kDuplicateKey, "Key " + single_quoted(key) + " appears more than once", child(path, key),
+                   v.key_pos[i]);
       ok = false;
       continue;
     }
     if (std::find(keys.begin(), keys.end(), key) == keys.end()) {
       auto& d = diag_.report(codes::kInvalidInit,
-                             "Distribution " + squote(kind->text) + " has no parameter " + squote(key), child(path, key),
-                             v.key_pos[i]);
+                             "Distribution " + single_quoted(kind->text) + " has no parameter " + single_quoted(key),
+                             child(path, key), v.key_pos[i]);
       d.expected = to_strings(keys);
       d.received = {key};
       ok = false;
@@ -493,8 +494,9 @@ std::optional<InitSpec> Reader::read_init(const Value& v, const std::string& pat
     return std::nullopt;
   }
   if (spec.kind == InitKind::Normal && !(spec.stddev > 0.0)) {
-    auto& d = diag_.report(codes::kInvalidInit, "Normal distribution needs std > 0, got " + json::format_number(spec.stddev),
-                           child(path, "std"), v.pos);
+    auto& d =
+        diag_.report(codes::kInvalidInit, "Normal distribution needs std > 0, got " + json::format_number(spec.stddev),
+                     child(path, "std"), v.pos);
     d.expected = {"std > 0"};
     return std::nullopt;
   }
@@ -514,18 +516,20 @@ void Reader::read_attributes(const Value& v, const std::string& path, Operation&
     bool duplicate = false;
     for (std::size_t j = 0; j < i; ++j) duplicate = duplicate || v.keys[j] == key;
     if (duplicate) {
-      diag_.report(codes::kDuplicateKey, "Attribute " + squote(key) + " appears more than once", attr_path, v.key_pos[i]);
+      diag_.report(codes::kDuplicateKey, "Attribute " + single_quoted(key) + " appears more than once", attr_path,
+                   v.key_pos[i]);
       ok = false;
       continue;
     }
 
     if (std::find(allowed.begin(), allowed.end(), key) == allowed.end()) {
-      auto& d = diag_.report(codes::kInvalidAttribute,
-                             "Operation type " + squote(to_string(op.type)) + " has no attribute " + squote(key),
-                             attr_path, v.key_pos[i]);
+      auto& d = diag_.report(
+          codes::kInvalidAttribute,
+          "Operation type " + single_quoted(to_string(op.type)) + " has no attribute " + single_quoted(key), attr_path,
+          v.key_pos[i]);
       d.expected = allowed.empty() ? std::vector<std::string>{"no attributes"} : to_strings(allowed);
       d.received = {key};
-      if (auto suggestion = closest_match(key, allowed)) d.hint = "did you mean " + squote(*suggestion) + "?";
+      if (auto suggestion = closest_match(key, allowed)) d.hint = "did you mean " + single_quoted(*suggestion) + "?";
       ok = false;
       continue;
     }
@@ -541,8 +545,9 @@ void Reader::read_attributes(const Value& v, const std::string& path, Operation&
         type_mismatch(value, "a positive number", attr_path);
         ok = false;
       } else if (!(value.number > 0.0) || !std::isfinite(value.number)) {
-        auto& d = diag_.report(codes::kInvalidAttribute, "Attribute 'epsilon' must be a positive number, got " + value.text,
-                               attr_path, value.pos);
+        auto& d =
+            diag_.report(codes::kInvalidAttribute, "Attribute 'epsilon' must be a positive number, got " + value.text,
+                         attr_path, value.pos);
         d.expected = {"number > 0"};
         d.received = {value.text};
         ok = false;
@@ -567,8 +572,9 @@ std::optional<Operation> Reader::read_operation(const Value& v, const std::strin
 
   if (const Value* id = field(v, "id", Type::String, path, true)) {
     if (!valid_identifier(id->text)) {
-      auto& d = diag_.report(codes::kInvalidOpId, "Operation id " + json::quote(id->text) + " is not a valid identifier",
-                             child(path, "id"), id->pos);
+      auto& d =
+          diag_.report(codes::kInvalidOpId, "Operation id " + json::quote(id->text) + " is not a valid identifier",
+                       child(path, "id"), id->pos);
       d.expected = {std::string(kIdentifierRule)};
       ok = false;
     } else {
@@ -588,7 +594,7 @@ std::optional<Operation> Reader::read_operation(const Value& v, const std::strin
       d.expected = to_strings(op_type_names());
       d.received = {type->text};
       if (auto suggestion = closest_match(type->text, op_type_names())) {
-        d.hint = "did you mean " + squote(*suggestion) + "? (operation names are lowercase)";
+        d.hint = "did you mean " + single_quoted(*suggestion) + "? (operation names are lowercase)";
       }
       ok = false;
     }
@@ -599,19 +605,25 @@ std::optional<Operation> Reader::read_operation(const Value& v, const std::strin
   const Value* inputs = field(v, "inputs", Type::Array, path, true);
   const Value* outputs = field(v, "outputs", Type::Array, path, true);
   if (inputs != nullptr) {
-    if (auto list = string_list(*inputs, child(path, "inputs"))) op.inputs = std::move(*list); else ok = false;
+    if (auto list = string_list(*inputs, child(path, "inputs")))
+      op.inputs = std::move(*list);
+    else
+      ok = false;
   } else {
     ok = false;
   }
   if (outputs != nullptr) {
-    if (auto list = string_list(*outputs, child(path, "outputs"))) op.outputs = std::move(*list); else ok = false;
+    if (auto list = string_list(*outputs, child(path, "outputs")))
+      op.outputs = std::move(*list);
+    else
+      ok = false;
   } else {
     ok = false;
   }
 
   if (type_known && inputs != nullptr && outputs != nullptr) {
     const Arity a = arity(op.type);
-    const std::string name = squote(to_string(op.type));
+    const std::string name = single_quoted(to_string(op.type));
     if (inputs->items.size() < a.min_inputs || inputs->items.size() > a.max_inputs) {
       std::string expected = std::to_string(a.min_inputs);
       if (op.type == OpType::LayerNorm) {
@@ -619,10 +631,10 @@ std::optional<Operation> Reader::read_operation(const Value& v, const std::strin
       } else if (a.max_inputs != a.min_inputs) {
         expected += " to " + std::to_string(a.max_inputs);
       }
-      auto& d = diag_.report(codes::kWrongInputCount,
-                             "Operation " + name + " takes " + expected + " input(s), got " +
-                                 std::to_string(inputs->items.size()),
-                             child(path, "inputs"), inputs->pos);
+      auto& d = diag_.report(
+          codes::kWrongInputCount,
+          "Operation " + name + " takes " + expected + " input(s), got " + std::to_string(inputs->items.size()),
+          child(path, "inputs"), inputs->pos);
       d.expected = {expected + " input(s)"};
       d.received = {std::to_string(inputs->items.size()) + " input(s)"};
       ok = false;
@@ -664,7 +676,8 @@ void Reader::read_checks(const Value& v, Tolerance& tolerance) {
     const Value* value = field(v, key, Type::Number, path, false);
     if (value == nullptr) continue;
     if (!(value->number >= 0.0) || !std::isfinite(value->number)) {
-      auto& d = diag_.report(codes::kInvalidValue, "Tolerance " + squote(key) + " must be a non-negative number, got " + value->text,
+      auto& d = diag_.report(codes::kInvalidValue,
+                             "Tolerance " + single_quoted(key) + " must be a non-negative number, got " + value->text,
                              child(path, key), value->pos);
       d.expected = {"number >= 0"};
       d.received = {value->text};
@@ -688,13 +701,14 @@ void Reader::read_requirements(const Value& v, Workload& w) {
       continue;
     }
     if (!valid_identifier(item.text)) {
-      auto& d = diag_.report(codes::kInvalidValue, "Backend name " + json::quote(item.text) + " is not a valid identifier",
-                             child(backends_path, k), item.pos);
+      auto& d =
+          diag_.report(codes::kInvalidValue, "Backend name " + json::quote(item.text) + " is not a valid identifier",
+                       child(backends_path, k), item.pos);
       d.expected = {std::string(kIdentifierRule)};
       continue;
     }
     if (!seen.insert(item.text).second) {
-      diag_.report(codes::kInvalidValue, "Backend " + squote(item.text) + " is listed more than once",
+      diag_.report(codes::kInvalidValue, "Backend " + single_quoted(item.text) + " is listed more than once",
                    child(backends_path, k), item.pos);
       continue;
     }
@@ -728,11 +742,12 @@ bool Reader::check_graph(Workload& w, const Value& root) {
       for (std::size_t k = 0; k < refs.size(); ++k) {
         referenced.insert(refs[k]);
         if (tensor_index.contains(refs[k])) continue;
-        auto& d = diag_.report(codes::kUnknownTensor,
-                               "Operation " + squote(op.id) + " refers to undeclared tensor " + squote(refs[k]),
-                               child(child(path, list_name), k), list.items[k].pos);
+        auto& d =
+            diag_.report(codes::kUnknownTensor,
+                         "Operation " + single_quoted(op.id) + " refers to undeclared tensor " + single_quoted(refs[k]),
+                         child(child(path, list_name), k), list.items[k].pos);
         if (auto suggestion = closest_match(refs[k], tensor_ids)) {
-          d.hint = "did you mean " + squote(*suggestion) + "?";
+          d.hint = "did you mean " + single_quoted(*suggestion) + "?";
         } else {
           d.hint = "declare the tensor in \"tensors\"";
         }
@@ -747,15 +762,15 @@ bool Reader::check_graph(Workload& w, const Value& root) {
       const std::string& out = op.outputs[k];
       if (std::find(op.inputs.begin(), op.inputs.end(), out) != op.inputs.end()) {
         auto& d = diag_.report(codes::kInPlaceOperation,
-                               "Operation " + squote(op.id) + " reads and writes tensor " + squote(out),
+                               "Operation " + single_quoted(op.id) + " reads and writes tensor " + single_quoted(out),
                                child(child(path, "outputs"), k), outputs.items[k].pos);
         d.hint = "in-place updates are not supported in schema 1.0; write to a new tensor";
         ok = false;
       }
       if (auto [it, inserted] = producer.emplace(out, i); !inserted) {
         auto& d = diag_.report(codes::kMultipleProducers,
-                               "Tensor " + squote(out) + " is written by operation " + squote(op.id) +
-                                   " but was already written by " + squote(w.operations[it->second].id),
+                               "Tensor " + single_quoted(out) + " is written by operation " + single_quoted(op.id) +
+                                   " but was already written by " + single_quoted(w.operations[it->second].id),
                                child(child(path, "outputs"), k), outputs.items[k].pos);
         d.hint = "each tensor must have at most one producer (single assignment)";
         ok = false;
@@ -774,8 +789,8 @@ bool Reader::check_graph(Workload& w, const Value& root) {
     const Value* attrs = op_nodes_[i]->find("attributes");
     const Value* axis_node = attrs != nullptr ? attrs->find("axis") : nullptr;
     auto& d = diag_.report(codes::kInvalidAttribute,
-                           "Axis " + std::to_string(axis) + " of operation " + squote(op.id) +
-                               " is out of range for input " + squote(op.inputs.front()) + " of rank " +
+                           "Axis " + std::to_string(axis) + " of operation " + single_quoted(op.id) +
+                               " is out of range for input " + single_quoted(op.inputs.front()) + " of rank " +
                                std::to_string(rank),
                            child(child(child("/operations", i), "attributes"), "axis"),
                            axis_node != nullptr ? axis_node->pos : op_nodes_[i]->pos);
@@ -793,8 +808,7 @@ bool Reader::check_graph(Workload& w, const Value& root) {
       ids += w.operations[i].id;
     }
     const std::size_t first = graph.unordered_operations.front();
-    auto& d = diag_.report(codes::kCycle,
-                           "Operations cannot be ordered because they form or depend on a cycle: " + ids,
+    auto& d = diag_.report(codes::kCycle, "Operations cannot be ordered because they form or depend on a cycle: " + ids,
                            child("/operations", first), op_nodes_[first]->pos);
     d.hint = "follow the inputs and outputs of these operations to find the loop";
     return false;
@@ -808,13 +822,15 @@ bool Reader::check_graph(Workload& w, const Value& root) {
       const std::string& out = w.outputs[k];
       const std::string path = child("/outputs", k);
       if (!tensor_index.contains(out)) {
-        auto& d = diag_.report(codes::kUnknownTensor, "Declared output " + squote(out) + " is not a declared tensor", path,
-                               list.items[k].pos);
-        if (auto suggestion = closest_match(out, tensor_ids)) d.hint = "did you mean " + squote(*suggestion) + "?";
+        auto& d =
+            diag_.report(codes::kUnknownTensor, "Declared output " + single_quoted(out) + " is not a declared tensor",
+                         path, list.items[k].pos);
+        if (auto suggestion = closest_match(out, tensor_ids))
+          d.hint = "did you mean " + single_quoted(*suggestion) + "?";
         ok = false;
       } else if (!producer.contains(out)) {
         auto& d = diag_.report(codes::kOutputNotProduced,
-                               "Declared output " + squote(out) + " is not written by any operation", path,
+                               "Declared output " + single_quoted(out) + " is not written by any operation", path,
                                list.items[k].pos);
         d.hint = "outputs must be produced by the graph; inputs cannot be outputs";
         ok = false;
@@ -828,8 +844,8 @@ bool Reader::check_graph(Workload& w, const Value& root) {
     const TensorDescriptor& t = w.tensors[i];
     if (!t.init_declared || !producer.contains(t.id)) continue;
     auto& d = diag_.report(codes::kInitIgnored,
-                           "Tensor " + squote(t.id) + " is computed by operation " +
-                               squote(w.operations[producer.at(t.id)].id) + ", so its \"init\" is ignored",
+                           "Tensor " + single_quoted(t.id) + " is computed by operation " +
+                               single_quoted(w.operations[producer.at(t.id)].id) + ", so its \"init\" is ignored",
                            child(child("/tensors", i), "init"), tensor_nodes_[i]->find("init")->pos);
     d.hint = "only graph inputs are initialized; remove \"init\" from this tensor";
   }
@@ -837,7 +853,7 @@ bool Reader::check_graph(Workload& w, const Value& root) {
   for (std::size_t i = 0; i < w.tensors.size(); ++i) {
     if (referenced.contains(w.tensors[i].id)) continue;
     auto& d = diag_.report(codes::kUnusedTensor,
-                           "Tensor " + squote(w.tensors[i].id) + " is declared but no operation uses it",
+                           "Tensor " + single_quoted(w.tensors[i].id) + " is declared but no operation uses it",
                            child("/tensors", i), tensor_nodes_[i]->pos);
     d.hint = "remove it, or connect it to an operation";
   }
@@ -863,8 +879,9 @@ std::optional<Workload> Reader::read(const Value& root) {
   const Value* version = field(root, "schema_version", Type::String, "", true);
   if (version == nullptr) return std::nullopt;
   if (version->text != kSchemaVersion) {
-    auto& d = diag_.report(codes::kUnsupportedSchema, "Schema version " + json::quote(version->text) + " is not supported",
-                           "/schema_version", version->pos);
+    auto& d =
+        diag_.report(codes::kUnsupportedSchema, "Schema version " + json::quote(version->text) + " is not supported",
+                     "/schema_version", version->pos);
     d.expected = {std::string(kSchemaVersion)};
     d.received = {version->text};
     return std::nullopt;
@@ -873,8 +890,9 @@ std::optional<Workload> Reader::read(const Value& root) {
 
   if (const Value* name = field(root, "name", Type::String, "", true)) {
     if (!valid_identifier(name->text)) {
-      auto& d = diag_.report(codes::kInvalidValue, "Workload name " + json::quote(name->text) + " is not a valid identifier",
-                             "/name", name->pos);
+      auto& d =
+          diag_.report(codes::kInvalidValue, "Workload name " + json::quote(name->text) + " is not a valid identifier",
+                       "/name", name->pos);
       d.expected = {std::string(kIdentifierRule)};
     } else {
       w.name = name->text;
@@ -906,9 +924,10 @@ std::optional<Workload> Reader::read(const Value& root) {
       auto tensor = read_tensor(tensors->items[i], path);
       if (!tensor) continue;
       if (auto [it, inserted] = seen.emplace(tensor->id, i); !inserted) {
-        diag_.report(codes::kDuplicateTensorId,
-                     "Tensor id " + squote(tensor->id) + " is already declared at /tensors/" + std::to_string(it->second),
-                     child(path, "id"), tensors->items[i].find("id")->pos);
+        diag_.report(
+            codes::kDuplicateTensorId,
+            "Tensor id " + single_quoted(tensor->id) + " is already declared at /tensors/" + std::to_string(it->second),
+            child(path, "id"), tensors->items[i].find("id")->pos);
         continue;
       }
       tensor_nodes_.push_back(&tensors->items[i]);
@@ -926,9 +945,10 @@ std::optional<Workload> Reader::read(const Value& root) {
       auto op = read_operation(operations->items[i], path);
       if (!op) continue;
       if (auto [it, inserted] = seen.emplace(op->id, i); !inserted) {
-        diag_.report(codes::kDuplicateOpId,
-                     "Operation id " + squote(op->id) + " is already used at /operations/" + std::to_string(it->second),
-                     child(path, "id"), operations->items[i].find("id")->pos);
+        diag_.report(
+            codes::kDuplicateOpId,
+            "Operation id " + single_quoted(op->id) + " is already used at /operations/" + std::to_string(it->second),
+            child(path, "id"), operations->items[i].find("id")->pos);
         continue;
       }
       op_nodes_.push_back(&operations->items[i]);
@@ -941,12 +961,13 @@ std::optional<Workload> Reader::read(const Value& root) {
       std::unordered_set<std::string> seen;
       for (std::size_t k = 0; k < list->size(); ++k) {
         if (!seen.insert((*list)[k]).second) {
-          diag_.report(codes::kInvalidValue, "Output " + squote((*list)[k]) + " is listed more than once",
+          diag_.report(codes::kInvalidValue, "Output " + single_quoted((*list)[k]) + " is listed more than once",
                        child("/outputs", k), outputs->items[k].pos);
         }
       }
       if (list->empty()) {
-        diag_.report(codes::kEmptyList, "\"outputs\" must name at least one tensor when present", "/outputs", outputs->pos);
+        diag_.report(codes::kEmptyList, "\"outputs\" must name at least one tensor when present", "/outputs",
+                     outputs->pos);
       }
       w.outputs = std::move(*list);
       w.outputs_declared = true;
@@ -954,7 +975,8 @@ std::optional<Workload> Reader::read(const Value& root) {
   }
 
   if (const Value* checks = field(root, "checks", Type::Object, "", false)) read_checks(*checks, w.tolerance);
-  if (const Value* requirements = field(root, "requirements", Type::Object, "", false)) read_requirements(*requirements, w);
+  if (const Value* requirements = field(root, "requirements", Type::Object, "", false))
+    read_requirements(*requirements, w);
 
   if (diag_.has_errors()) return std::nullopt;
   if (!check_graph(w, root)) return std::nullopt;
@@ -967,12 +989,13 @@ ManifestResult parse_manifest(std::string_view json_text) {
   Diagnostics diagnostics;
   ManifestResult result;
   json::ParseResult parsed = json::parse(json_text);
-  if (parsed.error) {
-    auto& d = diagnostics.report(codes::kMalformedJson, parsed.error->message, "", parsed.error->pos);
-    d.hint = "the manifest must be strict JSON (no comments, no trailing commas)";
-  } else {
+  if (parsed.value) {
     Reader reader(diagnostics);
     result.workload = reader.read(*parsed.value);
+  } else {
+    const json::ParseError error = parsed.error.value_or(json::ParseError{"malformed JSON", {}});
+    auto& d = diagnostics.report(codes::kMalformedJson, error.message, "", error.pos);
+    d.hint = "the manifest must be strict JSON (no comments, no trailing commas)";
   }
   if (diagnostics.has_errors()) result.workload.reset();
   result.diagnostics = diagnostics.items();

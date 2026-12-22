@@ -5,8 +5,8 @@ type: software
 authors:
   - given-names: Arnav
     family-names: Gupta
-version: 0.1.0
-date-released: 2026-11-17
+version: 0.1.1
+date-released: 2026-12-22
 license: Apache-2.0
 repository-code: "https://github.com/arnavgupta-11/aixray"
 keywords:

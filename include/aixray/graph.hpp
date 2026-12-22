@@ -25,7 +25,6 @@ struct GraphInfo {
 };
 
 // Precondition: every tensor referenced by an operation is declared.
-GraphInfo analyze_graph(const std::vector<TensorDescriptor>& tensors,
-                        const std::vector<Operation>& operations);
+GraphInfo analyze_graph(const std::vector<TensorDescriptor>& tensors, const std::vector<Operation>& operations);
 
 }  // namespace aixray

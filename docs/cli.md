@@ -13,6 +13,10 @@ run or comparison, fuzzing failures, a regression, or any warning with
 `--strict`) · **2** usage error or an output file could not be written.
 
 Options take `--name=value` or `--name value`.
+Numeric values must be the whole argument: `--atol=1e-5` works, while
+`--atol=1e-5x`, `--atol=inf` and `--atol=nan` are usage errors (exit 2).
+Tolerances and thresholds must be finite and non-negative; counts are whole
+numbers with a stated minimum.
 
 ## validate
 

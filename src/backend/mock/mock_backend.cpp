@@ -76,7 +76,7 @@ class MockBackend final : public Backend {
     caps_.kind = "mock";
     caps_.description = "Test backend: reference kernels plus injected fault '" + fault_name_ +
                         "'; f32 and contiguous tensors only; not a real device";
-    for (const auto name : op_type_names()) caps_.operations.emplace_back(*parse_op_type(name), std::vector<DType>{DType::F32});
+    for (const OpType type : all_op_types()) caps_.operations.emplace_back(type, std::vector<DType>{DType::F32});
     caps_.strided_tensors = false;
     caps_.max_tensor_bytes = std::int64_t{1} << 30;
     caps_.max_total_bytes = std::int64_t{4} << 30;
@@ -151,6 +151,8 @@ class MockBackend final : public Backend {
 
 }  // namespace
 
-std::unique_ptr<Backend> make_mock_backend(const BackendOptions& options) { return std::make_unique<MockBackend>(options); }
+std::unique_ptr<Backend> make_mock_backend(const BackendOptions& options) {
+  return std::make_unique<MockBackend>(options);
+}
 
 }  // namespace aixray

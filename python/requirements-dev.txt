@@ -1,0 +1,7 @@
+# Tools used by scripts/check.sh and CI. Pinned so every machine checks the same way.
+numpy==2.5.3
+pytest==9.1.1
+ruff==0.16.9
+mypy==2.3.1
+# Only for scripts/check.sh --browser (also needs Google Chrome):
+playwright==1.63.0
