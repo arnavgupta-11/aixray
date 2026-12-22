@@ -77,11 +77,16 @@ step "configure ($preset)" cmake --preset "$preset" -DAIXRAY_WARNINGS_AS_ERRORS=
 step "build ($preset)" cmake --build --preset "$preset"
 
 tidy() {
-  local db="build/$preset"
+  local db="build/$preset" out status
   [[ -f "$db/compile_commands.json" ]] || { echo "no $db/compile_commands.json"; return 1; }
-  git ls-files -z 'src/*.cpp' | xargs -0 -P "$(nproc)" -n 4 clang-tidy -p "$db" --quiet 2>/dev/null \
-    | grep -E 'error:|warning:' && return 1
-  return 0
+  # Fails on any finding (WarningsAsErrors makes clang-tidy exit non-zero) and
+  # on any crash or "Error while processing"; both are printed.
+  out=$(git ls-files -z 'src/*.cpp' | xargs -0 -P "$(nproc)" -n 4 clang-tidy -p "$db" --quiet 2>&1)
+  status=$?
+  if ((status != 0)) || grep -qE 'error:|warning:|Error while processing' <<<"$out"; then
+    grep -E 'error:|warning:|Error while processing|^Error' <<<"$out" || echo "$out" | tail -20
+    return 1
+  fi
 }
 step "clang-tidy" tidy
 step "tests ($preset)" ctest --preset "$preset"

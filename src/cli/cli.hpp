@@ -59,7 +59,7 @@ std::optional<double> parse_double(const Options& o, const std::string& name, st
 // value sets `error` (callers check it) and also returns `fallback`.
 long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error);
 
-inline std::string pad(std::string s, std::size_t n) { return s.size() < n ? s + std::string(n - s.size(), ' ') : s; }
+inline std::string pad(const std::string& s, std::size_t n) { return s.size() < n ? s + std::string(n - s.size(), ' ') : s; }
 
 std::string plural(std::size_t n, std::string_view word);
 
