@@ -9,7 +9,7 @@ Starts the server on a free port and checks, in a real browser:
 - clearing benchmark runs asks first;
 - tabs follow the ARIA tabs pattern and work from the keyboard;
 - diagnostics are buttons that jump to their line;
-- leaving the page with unsaved edits is blocked until saved;
+- leaving the page with edits is blocked (until a new manifest is loaded);
 - at 375 px wide nothing overflows the page sideways;
 - text colours meet WCAG AA contrast (4.5:1) against their backgrounds.
 Exits 1 on the first failed check.
@@ -119,7 +119,9 @@ def main() -> None:
             check(loaded != original, "the example was loaded")
             page.fill("#manifest", loaded + " ")
             page.select_option("#example-select", label="mlp_block")
-            check(len(dialogs) == 1 and "unsaved edits" in dialogs[0], "editing, then loading an example asks first")
+            check(
+                len(dialogs) == 1 and "edits will be lost" in dialogs[0], "editing, then loading an example asks first"
+            )
             check(page.input_value("#manifest") == loaded + " ", "declining keeps the edits")
             answer["accept"] = True
             page.select_option("#example-select", label="mlp_block")
@@ -235,8 +237,12 @@ def main() -> None:
             )
             page.fill("#manifest", page.input_value("#manifest") + " ")
             check(page.evaluate(leave), "leaving with unsaved edits is blocked (browser asks)")
-            page.click("#download-manifest-btn")  # saving makes the edits saved
-            check(not page.evaluate(leave), "after Save, leaving is not blocked")
+            page.click("#download-manifest-btn")
+            check(page.evaluate(leave), "Save does not clear the protection (the download may not complete)")
+            answer["accept"] = True
+            page.select_option("#example-select", label="mlp_block")
+            answer["accept"] = False
+            check(not page.evaluate(leave), "a freshly loaded manifest can be left without asking")
             browser.close()
         print("all browser checks passed")
     finally:

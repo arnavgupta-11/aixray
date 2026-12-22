@@ -112,7 +112,7 @@ function jumpToLine(line) {
   editor.scrollTop = Math.max(0, (line - 4) * lineHeight);
 }
 
-// The text as last loaded or saved; edits after that are "unsaved".
+// The text as last loaded into the editor; edits after that count as unsaved.
 state.savedText = "";
 const hasUnsavedEdits = () => editor.value !== state.savedText;
 
@@ -128,7 +128,7 @@ function setManifest(text, { keepSavedState = false } = {}) {
 // Returns false if the user chose to keep their edits.
 function replaceManifest(text, what) {
   if (hasUnsavedEdits() && editor.value.trim() !== "" &&
-      !window.confirm(`Replace the manifest with ${what}? Your unsaved edits will be lost.`)) {
+      !window.confirm(`Replace the manifest with ${what}? Your edits will be lost unless you saved them.`)) {
     setStatus("Kept your edits.");
     return false;
   }
@@ -155,8 +155,9 @@ $("#upload-input").addEventListener("change", async (e) => {
 $("#download-manifest-btn").addEventListener("click", () => {
   let name = "workload";
   try { name = JSON.parse(editor.value).name || name; } catch { /* keep default */ }
+  // Edits still count as unsaved: the page cannot tell whether the browser's
+  // save dialog was completed, so it keeps protecting them.
   download(`${name}.json`, editor.value);
-  state.savedText = editor.value;
 });
 
 // ---------------------------------------------------------------- Graph
