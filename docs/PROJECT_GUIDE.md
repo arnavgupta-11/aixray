@@ -1016,6 +1016,16 @@ Two kinds:
 - A bug found by fuzzing: save the minimized manifest in `tests/regression/`
   and add a `regression.*` test in `tests/CMakeLists.txt`.
 
+### Verification results for v0.1.1
+
+| Check | Result |
+|---|---|
+| `scripts/check.sh --browser` (GCC 13 Debug, `-Werror`) | all steps pass: clang-format, ruff, mypy, clang-tidy (0 findings), 43/43 CTest, 30/30 browser checks |
+| Clang 18 Release, `-Werror` | 43/43 |
+| GCC ASan + UBSan | 43/43, no reports |
+| CLI output before vs after the refactor | identical for 72 commands (timings excepted); an independent review repeated this with 160+ commands |
+| `check.sh` negative tests | fails on a planted format error, type error, failing test and clang-tidy finding |
+
 ## Demonstrations
 
 Five demonstrations, each runnable from the repository root after
