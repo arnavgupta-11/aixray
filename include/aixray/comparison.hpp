@@ -24,9 +24,9 @@ struct TensorComparison {
   std::string id;
   TensorRole role = TensorRole::Intermediate;
   std::int64_t count = 0;
-  std::int64_t mismatches = 0;            // finite values outside tolerance
-  std::int64_t non_finite_mismatches = 0; // NaN/Inf present in one run only (or different infinities)
-  double max_abs_error = 0.0;             // over elements where both are finite
+  std::int64_t mismatches = 0;             // finite values outside tolerance
+  std::int64_t non_finite_mismatches = 0;  // NaN/Inf present in one run only (or different infinities)
+  double max_abs_error = 0.0;              // over elements where both are finite
   double max_rel_error = 0.0;
   // The worst element: largest violation of the tolerance (or the first
   // non-finite mismatch), with its multi-index and both values.
@@ -40,9 +40,9 @@ struct TensorComparison {
 struct Attribution {
   enum class Status { NoDivergence, Localized, Unknown };
   Status status = Status::NoDivergence;
-  std::string operation;                 // set when Localized
-  std::vector<std::string> facts;        // observations backed by the comparison
-  std::vector<std::string> hypotheses;   // possible causes, explicitly unverified
+  std::string operation;                // set when Localized
+  std::vector<std::string> facts;       // observations backed by the comparison
+  std::vector<std::string> hypotheses;  // possible causes, explicitly unverified
 };
 
 std::string_view to_string(Attribution::Status status);
@@ -80,7 +80,7 @@ std::optional<std::vector<HostTensor>> load_run_tensors(const std::filesystem::p
                                                         Diagnostics& diagnostics, std::string* backend_name);
 
 // "aixray.compare.v1" document.
-std::string comparison_json(const std::string& manifest_path, const Workload& workload,
-                            const ComparisonResult& result, const std::string& reproduce);
+std::string comparison_json(const std::string& manifest_path, const Workload& workload, const ComparisonResult& result,
+                            const std::string& reproduce);
 
 }  // namespace aixray

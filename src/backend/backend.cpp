@@ -31,7 +31,10 @@ BackendRegistry BackendRegistry::with_builtin_backends() {
                                   options.begin()->first + "'");
     }
   };
-  registry.add("cpu", [no_options](const BackendOptions& o) { no_options(o, "cpu"); return make_cpu_backend(); });
+  registry.add("cpu", [no_options](const BackendOptions& o) {
+    no_options(o, "cpu");
+    return make_cpu_backend();
+  });
   registry.add("cpu-fast", [no_options](const BackendOptions& o) {
     no_options(o, "cpu-fast");
     return make_cpu_fast_backend();
@@ -96,8 +99,8 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::string path = "/operations/" + std::to_string(i);
     if (!caps.supports(op.type)) {
       auto& d = diag.report(codes::kOpNotSupportedByBackend,
-                            "Backend " + backend + " does not implement operation type " +
-                                squote(to_string(op.type)) + " (operation " + squote(op.id) + ")",
+                            "Backend " + backend + " does not implement operation type " + squote(to_string(op.type)) +
+                                " (operation " + squote(op.id) + ")",
                             path, op.source);
       d.received = {std::string(to_string(op.type))};
       continue;
@@ -119,8 +122,8 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::string path = "/tensors/" + std::to_string(i);
     if (t.rank() > caps.max_rank) {
       auto& d = diag.report(codes::kRankNotSupportedByBackend,
-                            "Tensor " + squote(t.id) + " has rank " + std::to_string(t.rank()) + "; backend " + backend +
-                                " supports up to " + std::to_string(caps.max_rank),
+                            "Tensor " + squote(t.id) + " has rank " + std::to_string(t.rank()) + "; backend " +
+                                backend + " supports up to " + std::to_string(caps.max_rank),
                             path, t.source);
       d.expected = {"rank <= " + std::to_string(caps.max_rank)};
       d.received = {std::to_string(t.rank())};
@@ -136,8 +139,8 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::int64_t bytes = storage_bytes(t);
     if (caps.max_tensor_bytes > 0 && bytes > caps.max_tensor_bytes) {
       auto& d = diag.report(codes::kMemoryLimit,
-                            "Tensor " + squote(t.id) + " needs " + std::to_string(bytes) + " bytes; backend " + backend +
-                                " allows " + std::to_string(caps.max_tensor_bytes) + " per tensor",
+                            "Tensor " + squote(t.id) + " needs " + std::to_string(bytes) + " bytes; backend " +
+                                backend + " allows " + std::to_string(caps.max_tensor_bytes) + " per tensor",
                             path, t.source);
       d.expected = {"<= " + std::to_string(caps.max_tensor_bytes) + " bytes"};
       d.received = {std::to_string(bytes) + " bytes"};

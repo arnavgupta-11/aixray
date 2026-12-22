@@ -8,8 +8,7 @@
 
 namespace aixray {
 
-GraphInfo analyze_graph(const std::vector<TensorDescriptor>& tensors,
-                        const std::vector<Operation>& operations) {
+GraphInfo analyze_graph(const std::vector<TensorDescriptor>& tensors, const std::vector<Operation>& operations) {
   GraphInfo info;
   const std::size_t n = operations.size();
 

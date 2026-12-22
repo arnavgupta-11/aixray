@@ -58,11 +58,11 @@ TEST(Tensor, RowMajorDetectionIgnoresUnitDimensions) {
 
 TEST(Tensor, OverlapCheck) {
   EXPECT_TRUE(provably_non_overlapping(Dims{4, 8}, Dims{8, 1}));
-  EXPECT_TRUE(provably_non_overlapping(Dims{8, 4}, Dims{1, 8}));    // transpose
-  EXPECT_TRUE(provably_non_overlapping(Dims{4, 8}, Dims{10, 1}));   // padded
-  EXPECT_FALSE(provably_non_overlapping(Dims{2, 2}, Dims{1, 1}));   // (0,1) and (1,0) alias
-  EXPECT_FALSE(provably_non_overlapping(Dims{4, 8}, Dims{4, 1}));   // rows overlap
-  EXPECT_TRUE(provably_non_overlapping(Dims{1, 5}, Dims{1, 1}));    // unit dim ignored
+  EXPECT_TRUE(provably_non_overlapping(Dims{8, 4}, Dims{1, 8}));   // transpose
+  EXPECT_TRUE(provably_non_overlapping(Dims{4, 8}, Dims{10, 1}));  // padded
+  EXPECT_FALSE(provably_non_overlapping(Dims{2, 2}, Dims{1, 1}));  // (0,1) and (1,0) alias
+  EXPECT_FALSE(provably_non_overlapping(Dims{4, 8}, Dims{4, 1}));  // rows overlap
+  EXPECT_TRUE(provably_non_overlapping(Dims{1, 5}, Dims{1, 1}));   // unit dim ignored
 }
 
 TEST(Tensor, FormatShape) {

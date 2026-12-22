@@ -47,17 +47,17 @@ std::string_view to_string(FuzzOutcome outcome);
 struct FuzzCase {
   int index = 0;
   std::uint64_t case_seed = 0;
-  std::string mutation;               // what was changed, in words
+  std::string mutation;  // what was changed, in words
   FuzzOutcome outcome = FuzzOutcome::Pass;
-  std::vector<std::string> codes;     // error codes reported for the case
-  std::string divergent_operation;    // from attribution, when localized
+  std::vector<std::string> codes;   // error codes reported for the case
+  std::string divergent_operation;  // from attribution, when localized
   Workload workload;
 };
 
 struct MinimizeResult {
   Workload workload;
   int evaluations = 0;
-  std::vector<std::string> steps;     // each accepted simplification
+  std::vector<std::string> steps;  // each accepted simplification
 };
 
 struct FuzzReport {

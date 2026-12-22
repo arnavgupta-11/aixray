@@ -42,7 +42,8 @@ constexpr int kExitFailed = 1;
 constexpr int kExitUsage = 2;
 
 void print_usage(std::ostream& out) {
-  out << "aixray " AIXRAY_VERSION " - portable AI workload validation, differential testing, fuzzing and\n"
+  out << "aixray " AIXRAY_VERSION
+         " - portable AI workload validation, differential testing, fuzzing and\n"
          "performance regression diagnosis\n"
          "\n"
          "usage: aixray <command> [options]\n"
@@ -273,8 +274,10 @@ std::string tensor_list(const Workload& w, const std::vector<std::string>& ids) 
 
 std::string init_brief(const InitSpec& spec) {
   switch (spec.kind) {
-    case InitKind::Uniform: return "uniform(" + json::format_number(spec.low) + ", " + json::format_number(spec.high) + ")";
-    case InitKind::Normal: return "normal(" + json::format_number(spec.mean) + ", " + json::format_number(spec.stddev) + ")";
+    case InitKind::Uniform:
+      return "uniform(" + json::format_number(spec.low) + ", " + json::format_number(spec.high) + ")";
+    case InitKind::Normal:
+      return "normal(" + json::format_number(spec.mean) + ", " + json::format_number(spec.stddev) + ")";
     case InitKind::Constant: return "constant(" + json::format_number(spec.value) + ")";
   }
   return "?";
@@ -355,8 +358,14 @@ std::string backend_flags(const Options& o) {
 
 int cmd_validate(const std::vector<std::string_view>& args) {
   std::string error;
-  auto o = parse_options(args, "validate", [] { auto s = kBackendOptionNames; s.insert("backend"); return s; }(), {}, true,
-                         error);
+  auto o = parse_options(
+      args, "validate",
+      [] {
+        auto s = kBackendOptionNames;
+        s.insert("backend");
+        return s;
+      }(),
+      {}, true, error);
   if (!o) return usage_error(error);
   const std::string& source = *o->file;
 
@@ -368,7 +377,8 @@ int cmd_validate(const std::vector<std::string_view>& args) {
     const std::string name = single_backend_name(*o, "cpu");
     backend = ctx.create(name, options_for(name, ctx));
   }
-  if (!ctx.diagnostics.has_errors()) result = validate_workload_file(source, backend ? &backend->capabilities() : nullptr);
+  if (!ctx.diagnostics.has_errors())
+    result = validate_workload_file(source, backend ? &backend->capabilities() : nullptr);
   Diagnostics all;
   all.append(ctx.diagnostics.items());
   all.append(result.diagnostics);
@@ -391,7 +401,8 @@ int cmd_validate(const std::vector<std::string_view>& args) {
              ",\"operation_count\":" + std::to_string(w.operations.size()) + ",\"inputs\":" + list_json(w.inputs) +
              ",\"outputs\":" + list_json(w.outputs) + std::string(",\"outputs_inferred\":") +
              (w.outputs_declared ? "false" : "true") + ",\"execution_order\":" + list_json(order) +
-             ",\"atol\":" + json::format_number(w.tolerance.atol) + ",\"rtol\":" + json::format_number(w.tolerance.rtol) + "}";
+             ",\"atol\":" + json::format_number(w.tolerance.atol) +
+             ",\"rtol\":" + json::format_number(w.tolerance.rtol) + "}";
     } else {
       out += ",\"workload\":null";
     }
@@ -407,15 +418,18 @@ int cmd_validate(const std::vector<std::string_view>& args) {
   }
   const Workload& w = *result.workload;
   std::cout << source << ": valid (" << plural(w.operations.size(), "operation") << ", "
-            << plural(w.tensors.size(), "tensor") << ", " << plural(count(diags, Severity::Warning), "warning") << ")\n";
+            << plural(w.tensors.size(), "tensor") << ", " << plural(count(diags, Severity::Warning), "warning")
+            << ")\n";
   std::cout << "  workload:  " << w.name << " (schema " << w.schema_version << ", seed " << w.seed << ")\n";
   std::cout << "  inputs:    " << tensor_list(w, w.inputs) << "\n";
   std::cout << "  outputs:   " << tensor_list(w, w.outputs) << (w.outputs_declared ? "" : "  (inferred)") << "\n";
   for (std::size_t k = 0; k < w.execution_order.size(); ++k) {
     const Operation& op = w.operations[w.execution_order[k]];
-    std::cout << (k == 0 ? "  order:     " : "             ") << k + 1 << ". " << op.id << ": " << op_signature(op) << "\n";
+    std::cout << (k == 0 ? "  order:     " : "             ") << k + 1 << ". " << op.id << ": " << op_signature(op)
+              << "\n";
   }
-  std::cout << "  checks:    atol=" << json::format_number(w.tolerance.atol) << " rtol=" << json::format_number(w.tolerance.rtol) << "\n";
+  std::cout << "  checks:    atol=" << json::format_number(w.tolerance.atol)
+            << " rtol=" << json::format_number(w.tolerance.rtol) << "\n";
   std::cout << "  contracts: ok\n";
   if (backend) std::cout << "  backend:   '" << backend->capabilities().name << "' supports this workload\n";
   return kExitOk;
@@ -426,8 +440,14 @@ int cmd_validate(const std::vector<std::string_view>& args) {
 
 int cmd_run(const std::vector<std::string_view>& args) {
   std::string error;
-  auto o = parse_options(args, "run", [] { auto s = kBackendOptionNames; s.insert("backend"); return s; }(), {"values"},
-                         true, error);
+  auto o = parse_options(
+      args, "run",
+      [] {
+        auto s = kBackendOptionNames;
+        s.insert("backend");
+        return s;
+      }(),
+      {"values"}, true, error);
   if (!o) return usage_error(error);
   const std::string& source = *o->file;
   const std::string backend_name = single_backend_name(*o, "cpu");
@@ -436,7 +456,8 @@ int cmd_run(const std::vector<std::string_view>& args) {
   RunResult result;
   result.backend = backend_name;
   std::optional<Workload> workload;
-  std::unique_ptr<Backend> backend = ctx.diagnostics.has_errors() ? nullptr : ctx.create(backend_name, options_for(backend_name, ctx));
+  std::unique_ptr<Backend> backend =
+      ctx.diagnostics.has_errors() ? nullptr : ctx.create(backend_name, options_for(backend_name, ctx));
   result.diagnostics = ctx.diagnostics.items();
   if (backend) {
     ManifestResult parsed = load_manifest(source);
@@ -488,15 +509,17 @@ int cmd_run(const std::vector<std::string_view>& args) {
       }
       const TensorDescriptor& t = w->tensors[i];
       const TensorStats s = compute_stats(result.tensors[i]);
-      std::string line = "    " + pad(t.id, width) + "  " + pad(format_shape(t.shape) + " " + std::string(to_string(t.dtype)), type_width);
+      std::string line = "    " + pad(t.id, width) + "  " +
+                         pad(format_shape(t.shape) + " " + std::string(to_string(t.dtype)), type_width);
       line += "  " + pad(role == TensorRole::Input ? init_brief(t.init) : "", init_width);
       line += "  min " + pad(num(s.min), 12) + " max " + pad(num(s.max), 12) + " mean " + pad(num(s.mean), 12);
-      if (s.nan_count + s.inf_count > 0) line += "  nan " + std::to_string(s.nan_count) + "  inf " + std::to_string(s.inf_count);
+      if (s.nan_count + s.inf_count > 0)
+        line += "  nan " + std::to_string(s.nan_count) + "  inf " + std::to_string(s.inf_count);
       std::cout << line << " checksum " << s.checksum << "\n";
     }
   }
-  std::cout << "  timing:    inputs " << num(result.input_generation_ms) << " ms, execution " << num(result.execution_ms)
-            << " ms (single run; use `aixray benchmark` to measure)\n";
+  std::cout << "  timing:    inputs " << num(result.input_generation_ms) << " ms, execution "
+            << num(result.execution_ms) << " ms (single run; use `aixray benchmark` to measure)\n";
   if (o->has("output")) std::cout << "  wrote:     " << o->get("output") << "\n";
   std::cout << "  reproduce: aixray run " << source << " --backend=" << caps.name << backend_flags(*o) << "\n";
   return failed ? kExitFailed : kExitOk;
@@ -510,10 +533,12 @@ void print_comparison(const ComparisonResult& r, const Workload& w) {
   std::size_t width = 6;
   for (const auto& t : r.tensors) width = std::max(width, t.id.size());
   std::cout << "  " << pad("tensor", width) << "  " << pad("role", 12) << "  " << pad("result", 6) << "  "
-            << pad("mismatches", 14) << "  " << pad("max abs err", 12) << "  " << pad("max rel err", 12) << "  worst (reference vs candidate)\n";
+            << pad("mismatches", 14) << "  " << pad("max abs err", 12) << "  " << pad("max rel err", 12)
+            << "  worst (reference vs candidate)\n";
   for (const auto& t : r.tensors) {
     std::string worst = "-";
-    if (!t.worst_index.empty()) worst = format_shape(t.worst_index) + " " + num(t.worst_reference) + " vs " + num(t.worst_candidate);
+    if (!t.worst_index.empty())
+      worst = format_shape(t.worst_index) + " " + num(t.worst_reference) + " vs " + num(t.worst_candidate);
     std::cout << "  " << pad(t.id, width) << "  " << pad(std::string(to_string(t.role)), 12) << "  "
               << pad(t.pass() ? "pass" : "FAIL", 6) << "  "
               << pad(std::to_string(t.mismatches + t.non_finite_mismatches) + "/" + std::to_string(t.count), 14) << "  "
@@ -542,14 +567,15 @@ void print_comparison(const ComparisonResult& r, const Workload& w) {
 
 int cmd_compare(const std::vector<std::string_view>& args) {
   std::string error;
-  auto o = parse_options(args, "compare",
-                         [] {
-                           auto s = kBackendOptionNames;
-                           s.insert({"reference", "candidate", "atol", "rtol", "repeat", "reference-run", "candidate-run",
-                                     "save-failure"});
-                           return s;
-                         }(),
-                         {}, true, error);
+  auto o = parse_options(
+      args, "compare",
+      [] {
+        auto s = kBackendOptionNames;
+        s.insert(
+            {"reference", "candidate", "atol", "rtol", "repeat", "reference-run", "candidate-run", "save-failure"});
+        return s;
+      }(),
+      {}, true, error);
   if (!o) return usage_error(error);
   const auto atol = parse_double(*o, "atol", error);
   const auto rtol = parse_double(*o, "rtol", error);
@@ -610,19 +636,23 @@ int cmd_compare(const std::vector<std::string_view>& args) {
 
   const bool failed = !result.pass() || (o->flag("strict") && count(result.diagnostics, Severity::Warning) > 0);
   const std::string doc = manifest.workload ? comparison_json(source, *manifest.workload, result, reproduce) : "";
-  if (o->has("output") && manifest.workload && !write_file(o->get("output"), doc + "\n")) return write_failed(o->get("output"));
+  if (o->has("output") && manifest.workload && !write_file(o->get("output"), doc + "\n"))
+    return write_failed(o->get("output"));
 
   std::vector<std::string> saved;
   if (o->has("save-failure") && failed && manifest.workload && result.executed) {
     const Workload& w = *manifest.workload;
-    const std::filesystem::path dir = std::filesystem::path(o->get("save-failure")) / (w.name + "-seed" + std::to_string(w.seed));
+    const std::filesystem::path dir =
+        std::filesystem::path(o->get("save-failure")) / (w.name + "-seed" + std::to_string(w.seed));
     auto parsed = json::parse(doc);
     std::string err;
     const auto md = parsed.value ? markdown_report(*parsed.value, err) : std::nullopt;
-    const std::string replay = "aixray compare " + (dir / "manifest.json").string() + " --reference=" +
-                               result.reference_backend + " --candidate=" + result.candidate_backend + backend_flags(*o);
+    const std::string replay = "aixray compare " + (dir / "manifest.json").string() +
+                               " --reference=" + result.reference_backend + " --candidate=" + result.candidate_backend +
+                               backend_flags(*o);
     if (!write_file(dir / "manifest.json", to_manifest_json(w)) || !write_file(dir / "compare.json", doc + "\n") ||
-        !write_file(dir / "report.md", md.value_or("")) || !write_file(dir / "replay.sh", "#!/bin/sh\n" + replay + "\n")) {
+        !write_file(dir / "report.md", md.value_or("")) ||
+        !write_file(dir / "replay.sh", "#!/bin/sh\n" + replay + "\n")) {
       return write_failed(dir.string());
     }
     saved = {(dir / "manifest.json").string(), (dir / "compare.json").string(), (dir / "report.md").string(),
@@ -642,9 +672,13 @@ int cmd_compare(const std::vector<std::string_view>& args) {
     std::cout << source << ": not compared (invalid manifest)\n";
     return kExitFailed;
   }
-  std::cout << source << ": " << (result.pass() ? "PASS" : result.executed ? "FAIL" : "ERROR") << "  reference '"
-            << result.reference_backend << "' vs candidate '" << result.candidate_backend << "'  (atol="
-            << json::format_number(result.tolerance.atol) << ", rtol=" << json::format_number(result.tolerance.rtol) << ")\n";
+  std::cout << source << ": "
+            << (result.pass()     ? "PASS"
+                : result.executed ? "FAIL"
+                                  : "ERROR")
+            << "  reference '" << result.reference_backend << "' vs candidate '" << result.candidate_backend
+            << "'  (atol=" << json::format_number(result.tolerance.atol)
+            << ", rtol=" << json::format_number(result.tolerance.rtol) << ")\n";
   print_comparison(result, *manifest.workload);
   if (!saved.empty()) {
     std::cout << "\n  saved failure:\n";
@@ -660,13 +694,14 @@ int cmd_compare(const std::vector<std::string_view>& args) {
 
 int cmd_fuzz(const std::vector<std::string_view>& args) {
   std::string error;
-  auto o = parse_options(args, "fuzz",
-                         [] {
-                           auto s = kBackendOptionNames;
-                           s.insert({"reference", "candidate", "cases", "seed", "max-dim", "atol", "rtol", "save-dir"});
-                           return s;
-                         }(),
-                         {"no-shapes", "no-values", "no-minimize"}, true, error);
+  auto o = parse_options(
+      args, "fuzz",
+      [] {
+        auto s = kBackendOptionNames;
+        s.insert({"reference", "candidate", "cases", "seed", "max-dim", "atol", "rtol", "save-dir"});
+        return s;
+      }(),
+      {"no-shapes", "no-values", "no-minimize"}, true, error);
   if (!o) return usage_error(error);
   FuzzOptions fo;
   const auto cases = parse_int(*o, "cases", 100, 1, error);
@@ -708,8 +743,8 @@ int cmd_fuzz(const std::vector<std::string_view>& args) {
   }
 
   std::string reproduce = "aixray fuzz " + source + " --reference=" + ref_name + " --candidate=" + cand_name +
-                          backend_flags(*o) + " --cases=" + std::to_string(fo.cases) + " --seed=" + std::to_string(fo.seed) +
-                          " --max-dim=" + std::to_string(fo.max_dim);
+                          backend_flags(*o) + " --cases=" + std::to_string(fo.cases) +
+                          " --seed=" + std::to_string(fo.seed) + " --max-dim=" + std::to_string(fo.max_dim);
   if (!fo.vary_shapes) reproduce += " --no-shapes";
   if (!fo.vary_values) reproduce += " --no-values";
 
@@ -721,11 +756,13 @@ int cmd_fuzz(const std::vector<std::string_view>& args) {
     for (std::size_t i = 0; i < report.failures.size() && i < 20; ++i) {
       char name[32];
       std::snprintf(name, sizeof name, "case-%04d.json", report.failures[i].index);
-      if (!write_file(dir / name, to_manifest_json(report.failures[i].workload))) return write_failed((dir / name).string());
+      if (!write_file(dir / name, to_manifest_json(report.failures[i].workload)))
+        return write_failed((dir / name).string());
       saved[report.failures[i].index] = (dir / name).string();
     }
     if (report.minimized) {
-      if (!write_file(dir / "minimized.json", to_manifest_json(report.minimized->workload))) return write_failed(dir.string());
+      if (!write_file(dir / "minimized.json", to_manifest_json(report.minimized->workload)))
+        return write_failed(dir.string());
       saved[-1] = (dir / "minimized.json").string();
     }
   }
@@ -758,7 +795,8 @@ int cmd_fuzz(const std::vector<std::string_view>& args) {
     std::string codes;
     for (const auto& x : c.codes) codes += (codes.empty() ? "" : ",") + x;
     std::cout << "  case " << c.index << ": " << codes
-              << (c.divergent_operation.empty() ? "" : " at '" + c.divergent_operation + "'") << "  [" << c.mutation << "]\n";
+              << (c.divergent_operation.empty() ? "" : " at '" + c.divergent_operation + "'") << "  [" << c.mutation
+              << "]\n";
   }
   if (report.failures.size() > 10) std::cout << "  ... " << report.failures.size() - 10 << " more\n";
   if (report.minimized) {
@@ -782,13 +820,14 @@ int cmd_fuzz(const std::vector<std::string_view>& args) {
 
 int cmd_benchmark(const std::vector<std::string_view>& args) {
   std::string error;
-  auto o = parse_options(args, "benchmark",
-                         [] {
-                           auto s = kBackendOptionNames;
-                           s.insert({"backend", "warmup", "iterations"});
-                           return s;
-                         }(),
-                         {}, true, error);
+  auto o = parse_options(
+      args, "benchmark",
+      [] {
+        auto s = kBackendOptionNames;
+        s.insert({"backend", "warmup", "iterations"});
+        return s;
+      }(),
+      {}, true, error);
   if (!o) return usage_error(error);
   BenchmarkOptions bo;
   const auto warmup = parse_int(*o, "warmup", 10, 0, error);
@@ -812,7 +851,8 @@ int cmd_benchmark(const std::vector<std::string_view>& args) {
     return kExitFailed;
   }
   const std::string reproduce = "aixray benchmark " + source + " --backend=" + name + backend_flags(*o) +
-                                " --warmup=" + std::to_string(bo.warmup) + " --iterations=" + std::to_string(bo.iterations);
+                                " --warmup=" + std::to_string(bo.warmup) +
+                                " --iterations=" + std::to_string(bo.iterations);
   const BenchmarkResult r = run_benchmark(*manifest.workload, *backend, bo);
   const std::string doc = benchmark_json(source, *manifest.workload, r, reproduce);
   if (o->has("output") && !write_file(o->get("output"), doc + "\n")) return write_failed(o->get("output"));
@@ -826,12 +866,14 @@ int cmd_benchmark(const std::vector<std::string_view>& args) {
     std::cout << source << ": benchmark failed\n";
     return kExitFailed;
   }
-  std::cout << source << ": benchmarked on '" << name << "' (" << bo.warmup << " warm-up, " << bo.iterations << " measured)\n";
-  std::cout << "  " << pad("metric (ms)", 12) << pad("median", 11) << pad("mean", 11) << pad("min", 11) << pad("max", 11)
-            << pad("p10", 11) << pad("p90", 11) << pad("MAD", 11) << "CV\n";
+  std::cout << source << ": benchmarked on '" << name << "' (" << bo.warmup << " warm-up, " << bo.iterations
+            << " measured)\n";
+  std::cout << "  " << pad("metric (ms)", 12) << pad("median", 11) << pad("mean", 11) << pad("min", 11)
+            << pad("max", 11) << pad("p10", 11) << pad("p90", 11) << pad("MAD", 11) << "CV\n";
   for (const auto& [label, s] : {std::pair{"execution", r.execution}, std::pair{"end-to-end", r.end_to_end}}) {
     std::cout << "  " << pad(label, 12) << pad(num(s.median), 11) << pad(num(s.mean), 11) << pad(num(s.min), 11)
-              << pad(num(s.max), 11) << pad(num(s.p10), 11) << pad(num(s.p90), 11) << pad(num(s.mad), 11) << num(s.cv) << "\n";
+              << pad(num(s.max), 11) << pad(num(s.p10), 11) << pad(num(s.p90), 11) << pad(num(s.mad), 11) << num(s.cv)
+              << "\n";
   }
   std::cout << "  cold start: " << num(r.cold_start_ms) << " ms   tensor storage: " << r.tensor_bytes
             << " bytes   peak RSS: " << r.peak_rss_kib << " KiB   compilation: n/a\n";
@@ -860,7 +902,8 @@ int cmd_regression(const std::vector<std::string_view>& args) {
 
   const auto& baseline = o->multi["baseline"];
   const auto& current = o->multi["current"];
-  const RegressionResult r = compare_benchmark_files({baseline.begin(), baseline.end()}, {current.begin(), current.end()}, ro);
+  const RegressionResult r =
+      compare_benchmark_files({baseline.begin(), baseline.end()}, {current.begin(), current.end()}, ro);
   const std::string doc = regression_json(baseline, current, ro, r);
   if (o->has("output") && !write_file(o->get("output"), doc + "\n")) return write_failed(o->get("output"));
   const bool failed = r.status == RegressionResult::Status::Regression ||
@@ -878,8 +921,10 @@ int cmd_regression(const std::vector<std::string_view>& args) {
   std::string status(to_string(r.status));
   for (char& c : status) c = c == '-' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
   std::cout << "Workload: " << r.workload << "\n";
-  std::cout << "Baseline Median: " << num(r.baseline_median_ms) << " ms  (" << plural(static_cast<std::size_t>(r.baseline_runs), "run") << ")\n";
-  std::cout << "Current Median:  " << num(r.current_median_ms) << " ms  (" << plural(static_cast<std::size_t>(r.current_runs), "run") << ")\n\n";
+  std::cout << "Baseline Median: " << num(r.baseline_median_ms) << " ms  ("
+            << plural(static_cast<std::size_t>(r.baseline_runs), "run") << ")\n";
+  std::cout << "Current Median:  " << num(r.current_median_ms) << " ms  ("
+            << plural(static_cast<std::size_t>(r.current_runs), "run") << ")\n\n";
   std::cout << "Change: " << (r.change_percent >= 0 ? "+" : "") << num(r.change_percent) << "%   (threshold "
             << num(ro.threshold_percent) << "%, noise bound " << num(r.noise_ms) << " ms, "
             << (r.significant ? "beyond noise" : "within noise") << ")\n";
@@ -957,11 +1002,13 @@ int cmd_backends(const std::vector<std::string_view>& args) {
         for (const DType x : dtypes) d.emplace_back(to_string(x));
         ops += (ops.empty() ? "" : ",") + json::quote(to_string(op)) + ":" + list_json(d);
       }
-      json_out += std::string(first ? "" : ",") + "{\"name\":" + json::quote(c.name) + ",\"kind\":" + json::quote(c.kind) +
-                  ",\"description\":" + json::quote(c.description) + ",\"operations\":{" + ops + "}" +
-                  ",\"strided_tensors\":" + (c.strided_tensors ? "true" : "false") + ",\"max_rank\":" + std::to_string(c.max_rank) +
-                  ",\"max_tensor_bytes\":" + std::to_string(c.max_tensor_bytes) + ",\"max_total_bytes\":" +
-                  std::to_string(c.max_total_bytes) + ",\"deterministic\":" + (c.deterministic ? "true" : "false") + "}";
+      json_out += std::string(first ? "" : ",") + "{\"name\":" + json::quote(c.name) +
+                  ",\"kind\":" + json::quote(c.kind) + ",\"description\":" + json::quote(c.description) +
+                  ",\"operations\":{" + ops + "}" + ",\"strided_tensors\":" + (c.strided_tensors ? "true" : "false") +
+                  ",\"max_rank\":" + std::to_string(c.max_rank) +
+                  ",\"max_tensor_bytes\":" + std::to_string(c.max_tensor_bytes) +
+                  ",\"max_total_bytes\":" + std::to_string(c.max_total_bytes) +
+                  ",\"deterministic\":" + (c.deterministic ? "true" : "false") + "}";
       first = false;
       continue;
     }
@@ -973,11 +1020,14 @@ int cmd_backends(const std::vector<std::string_view>& args) {
     }
     std::cout << "  layouts:   " << (c.strided_tensors ? "contiguous and strided" : "contiguous only") << "\n";
     std::cout << "  max rank:  " << c.max_rank << "\n";
-    std::cout << "  limits:    " << (c.max_tensor_bytes >> 20) << " MiB per tensor, " << (c.max_total_bytes >> 20) << " MiB total\n";
+    std::cout << "  limits:    " << (c.max_tensor_bytes >> 20) << " MiB per tensor, " << (c.max_total_bytes >> 20)
+              << " MiB total\n";
     std::cout << "  deterministic: " << (c.deterministic ? "yes" : "no") << "\n\n";
   }
-  if (o->get("format") == "json") std::cout << json_out << "],\"diagnostics\":" << diagnostics_json(ctx.diagnostics.items()) << "}\n";
-  else print_diagnostics("backends", ctx.diagnostics.items());
+  if (o->get("format") == "json")
+    std::cout << json_out << "],\"diagnostics\":" << diagnostics_json(ctx.diagnostics.items()) << "}\n";
+  else
+    print_diagnostics("backends", ctx.diagnostics.items());
   return ctx.diagnostics.has_errors() ? kExitFailed : kExitOk;
 }
 

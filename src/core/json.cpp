@@ -164,9 +164,7 @@ class Parser {
         expect_literal("false");
         v.type = Type::Bool;
         break;
-      case 'n':
-        expect_literal("null");
-        break;
+      case 'n': expect_literal("null"); break;
       default:
         if (c == '-' || (c >= '0' && c <= '9')) {
           parse_number(v);
@@ -294,8 +292,7 @@ class Parser {
           append_utf8(out, cp);
           break;
         }
-        default:
-          fail("invalid escape sequence '\\" + printable(e) + "'");
+        default: fail("invalid escape sequence '\\" + printable(e) + "'");
       }
     }
   }

@@ -29,28 +29,22 @@ Arity arity(OpType type) {
   switch (type) {
     case OpType::Add:
     case OpType::Multiply:
-    case OpType::MatMul:
-      return {2, 2, 1};
+    case OpType::MatMul: return {2, 2, 1};
     case OpType::ReLU:
-    case OpType::Softmax:
-      return {1, 1, 1};
-    case OpType::LayerNorm:
-      return {1, 3, 1};
+    case OpType::Softmax: return {1, 1, 1};
+    case OpType::LayerNorm: return {1, 3, 1};
   }
   return {0, 0, 0};
 }
 
 std::span<const std::string_view> allowed_attributes(OpType type) {
   switch (type) {
-    case OpType::Softmax:
-      return kAxis;
-    case OpType::LayerNorm:
-      return kAxisEpsilon;
+    case OpType::Softmax: return kAxis;
+    case OpType::LayerNorm: return kAxisEpsilon;
     case OpType::Add:
     case OpType::Multiply:
     case OpType::MatMul:
-    case OpType::ReLU:
-      return {};
+    case OpType::ReLU: return {};
   }
   return {};
 }

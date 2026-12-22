@@ -225,7 +225,9 @@ class Engine:
             raise UserError("document must be an AIXRay result object")
         path = scratch / "result.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
-        proc = subprocess.run([self.exe, "report", str(path)], capture_output=True, text=True, timeout=TIMEOUT_S, check=False)
+        proc = subprocess.run(
+            [self.exe, "report", str(path)], capture_output=True, text=True, timeout=TIMEOUT_S, check=False
+        )
         if proc.returncode != 0:
             raise UserError(proc.stderr.strip() or "report failed")
         return {"exit_code": 0, "markdown": proc.stdout}
@@ -242,8 +244,12 @@ def make_handler(engine: Engine, token: str, port: int) -> type[BaseHTTPRequestH
         "/api/regression": engine.regression,
         "/api/report": engine.report,
     }
-    content_types = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                     ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
+    content_types = {
+        ".html": "text/html; charset=utf-8",
+        ".js": "text/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".svg": "image/svg+xml",
+    }
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "aixray-ui"
@@ -258,8 +264,9 @@ def make_handler(engine: Engine, token: str, port: int) -> type[BaseHTTPRequestH
             self.send_header("Content-Length", str(len(payload)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy",
-                             "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:")
+            self.send_header(
+                "Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+            )
             self.end_headers()
             self.wfile.write(payload)
 

@@ -27,15 +27,9 @@ std::string int_list(const std::vector<std::int64_t>& values) {
 std::string init_json(const InitSpec& spec) {
   std::string out = "{\"distribution\":" + json::quote(to_string(spec.kind));
   switch (spec.kind) {
-    case InitKind::Uniform:
-      out += ",\"low\":" + json_value(spec.low) + ",\"high\":" + json_value(spec.high);
-      break;
-    case InitKind::Normal:
-      out += ",\"mean\":" + json_value(spec.mean) + ",\"std\":" + json_value(spec.stddev);
-      break;
-    case InitKind::Constant:
-      out += ",\"value\":" + json_value(spec.value);
-      break;
+    case InitKind::Uniform: out += ",\"low\":" + json_value(spec.low) + ",\"high\":" + json_value(spec.high); break;
+    case InitKind::Normal: out += ",\"mean\":" + json_value(spec.mean) + ",\"std\":" + json_value(spec.stddev); break;
+    case InitKind::Constant: out += ",\"value\":" + json_value(spec.value); break;
   }
   return out + "}";
 }

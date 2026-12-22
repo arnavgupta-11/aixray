@@ -408,10 +408,12 @@ std::string fuzz_json(const std::string& manifest_path, const Workload& base, co
   std::string out = "{\"format\":\"aixray.fuzz.v1\"";
   out += ",\"manifest\":" + json::quote(manifest_path);
   out += std::string(",\"status\":") + (r.failed > 0 ? "\"fail\"" : r.errors > 0 ? "\"error\"" : "\"pass\"");
-  out += ",\"workload\":{\"name\":" + json::quote(base.name) + ",\"fingerprint\":" + json::quote(workload_fingerprint(base)) + "}";
+  out += ",\"workload\":{\"name\":" + json::quote(base.name) +
+         ",\"fingerprint\":" + json::quote(workload_fingerprint(base)) + "}";
   out += ",\"reference\":" + json::quote(r.reference) + ",\"candidate\":" + json::quote(r.candidate);
   out += ",\"options\":{\"seed\":" + std::to_string(r.options.seed) + ",\"cases\":" + std::to_string(r.options.cases) +
-         ",\"max_dim\":" + std::to_string(r.options.max_dim) + ",\"vary_shapes\":" + (r.options.vary_shapes ? "true" : "false") +
+         ",\"max_dim\":" + std::to_string(r.options.max_dim) +
+         ",\"vary_shapes\":" + (r.options.vary_shapes ? "true" : "false") +
          ",\"vary_values\":" + (r.options.vary_values ? "true" : "false") + "}";
   out += ",\"summary\":{\"passed\":" + std::to_string(r.passed) + ",\"failed\":" + std::to_string(r.failed) +
          ",\"invalid\":" + std::to_string(r.invalid) + ",\"errors\":" + std::to_string(r.errors) +

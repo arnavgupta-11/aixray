@@ -28,7 +28,7 @@ using BackendOptions = std::map<std::string, std::string>;
 
 struct BackendCapabilities {
   std::string name;
-  std::string kind;         // "reference", "candidate", "mock", "plugin" or "accelerator"
+  std::string kind;  // "reference", "candidate", "mock", "plugin" or "accelerator"
   std::string description;
 
   // Operation types the backend implements, each with the dtypes it accepts.

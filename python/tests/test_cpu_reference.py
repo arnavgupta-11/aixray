@@ -58,8 +58,13 @@ def tensor(tid, shape, dtype="f32", **extra):
 GENERATED = {
     # NumPy broadcasting across ranks.
     "broadcast": {
-        "tensors": [tensor("a", [4, 1, 3]), tensor("b", [5, 1]), tensor("c", [4, 5, 3]),
-                    tensor("d", [3]), tensor("e", [4, 5, 3])],
+        "tensors": [
+            tensor("a", [4, 1, 3]),
+            tensor("b", [5, 1]),
+            tensor("c", [4, 5, 3]),
+            tensor("d", [3]),
+            tensor("e", [4, 5, 3]),
+        ],
         "operations": [
             {"id": "add", "type": "add", "inputs": ["a", "b"], "outputs": ["c"]},
             {"id": "mul", "type": "multiply", "inputs": ["c", "d"], "outputs": ["e"]},
@@ -67,19 +72,29 @@ GENERATED = {
     },
     # Transposed (column-major) and padded strided operands, strided output.
     "strided_matmul": {
-        "tensors": [tensor("a", [5, 7], layout="strided", strides=[1, 5]),
-                    tensor("b", [7, 3], layout="strided", strides=[4, 1]),
-                    tensor("c", [5, 3], layout="strided", strides=[1, 6])],
+        "tensors": [
+            tensor("a", [5, 7], layout="strided", strides=[1, 5]),
+            tensor("b", [7, 3], layout="strided", strides=[4, 1]),
+            tensor("c", [5, 3], layout="strided", strides=[1, 6]),
+        ],
         "operations": [{"id": "mm", "type": "matmul", "inputs": ["a", "b"], "outputs": ["c"]}],
     },
     # Reductions along a non-last axis, normal-distributed inputs, f64.
     "axis0_f64": {
-        "tensors": [tensor("x", [6, 4, 3], "f64", init={"distribution": "normal", "mean": 2, "std": 3}),
-                    tensor("s", [6, 4, 3], "f64"), tensor("y", [6, 4, 3], "f64")],
+        "tensors": [
+            tensor("x", [6, 4, 3], "f64", init={"distribution": "normal", "mean": 2, "std": 3}),
+            tensor("s", [6, 4, 3], "f64"),
+            tensor("y", [6, 4, 3], "f64"),
+        ],
         "operations": [
             {"id": "sm", "type": "softmax", "inputs": ["x"], "outputs": ["s"], "attributes": {"axis": 0}},
-            {"id": "ln", "type": "layernorm", "inputs": ["s"], "outputs": ["y"],
-             "attributes": {"axis": 1, "epsilon": 0.001}},
+            {
+                "id": "ln",
+                "type": "layernorm",
+                "inputs": ["s"],
+                "outputs": ["y"],
+                "attributes": {"axis": 1, "epsilon": 0.001},
+            },
         ],
     },
     "relu_negative_range": {
@@ -109,9 +124,13 @@ def test_inputs_match_python_generator_bit_for_bit(aixray_exe, repo, tmp_path):
 
 
 def test_same_seed_same_checksums_and_layout_independent_inputs(aixray_exe, tmp_path):
-    base = {"schema_version": "1.0", "name": "layout", "seed": 99,
-            "tensors": [tensor("x", [4, 6]), tensor("y", [4, 6])],
-            "operations": [{"id": "r", "type": "relu", "inputs": ["x"], "outputs": ["y"]}]}
+    base = {
+        "schema_version": "1.0",
+        "name": "layout",
+        "seed": 99,
+        "tensors": [tensor("x", [4, 6]), tensor("y", [4, 6])],
+        "operations": [{"id": "r", "type": "relu", "inputs": ["x"], "outputs": ["y"]}],
+    }
     strided = json.loads(json.dumps(base))
     strided["tensors"][0].update(layout="strided", strides=[1, 4])
 
