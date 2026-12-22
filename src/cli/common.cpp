@@ -78,9 +78,10 @@ std::optional<Options> parse_options(const std::vector<std::string_view>& args, 
 std::optional<double> parse_double(const Options& o, const std::string& name, std::string& error) {
   if (!o.has(name)) return std::nullopt;
   const std::string text = o.get(name);
+  const bool signed_text = !text.empty() && (text[0] == '-' || text[0] == '+');
   double v = 0;
   const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), v);
-  if (ec == std::errc{} && end == text.data() + text.size() && std::isfinite(v) && v >= 0) return v;
+  if (!signed_text && ec == std::errc{} && end == text.data() + text.size() && std::isfinite(v) && v >= 0) return v;
   error = "--" + name + " must be a finite, non-negative number, got '" + text + "'";
   return std::nullopt;
 }
@@ -88,9 +89,10 @@ std::optional<double> parse_double(const Options& o, const std::string& name, st
 long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error) {
   if (!o.has(name)) return fallback;
   const std::string text = o.get(name);
+  const bool signed_text = !text.empty() && (text[0] == '-' || text[0] == '+');
   long long v = 0;
   const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), v);
-  if (ec == std::errc{} && end == text.data() + text.size() && v >= min) return v;
+  if (!signed_text && ec == std::errc{} && end == text.data() + text.size() && v >= min) return v;
   error = "--" + name + " must be an integer >= " + std::to_string(min) + ", got '" + text + "'";
   return fallback;
 }
