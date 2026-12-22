@@ -74,7 +74,7 @@ AIXRay needs no accounts, keys or other secrets, so there is no `.env` file. The
 
 | Variable | Used by | Effect |
 |---|---|---|
-| `AIXRAY_EXE` | web app, Python tests | Path to the `aixray` binary. Otherwise the web app tries `--aixray`, then `PATH`, then `build/*/aixray` |
+| `AIXRAY_EXE` | web app, Python tests | Path to the `aixray` binary. The web app uses `--aixray` if given, then `AIXRAY_EXE`, then `aixray` on `PATH`, then `build/*/aixray` |
 | `AIXRAY_UI_LOG` | web app | Any non-empty value logs every HTTP request to the console |
 | `AIXRAY_CHECK_PRESET` | `scripts/check.sh` | CMake preset to build and test (default `dev`) |
 
@@ -165,7 +165,7 @@ manifest.json ─► JSON reader ─► manifest parser ─► contract validato
 
 - **Workload manifests** ([schema](docs/workload-schema.md)): tensors (shape, dtype, layout, strides, input initializer) and operations; strict JSON with line/column for every diagnostic.
 - **Contracts**: NumPy broadcasting for `add`/`multiply`, `[M,K]×[K,N]` for `matmul`, single-axis `softmax`/`layernorm`, no implicit type promotion, non-overlapping outputs.
-- **Reference semantics**: reductions accumulate in double and round once; NaN propagates. An independent NumPy implementation checks the C++ kernels to within 4 ulp.
+- **Reference semantics**: reductions accumulate in double and round once; NaN propagates. An independent NumPy implementation checks the C++ kernels to within 4·eps, relative and absolute, for the tensor's dtype.
 - **Attribution**: the first operation (in execution order) whose inputs match the reference but whose output does not. It is reported as a fact; possible causes are listed separately as hypotheses.
 - **Reproducibility**: inputs come from the seed and tensor id only, in logical order (layout-independent); checksums identify bit-identical results; every result carries its reproduce command.
 
@@ -215,7 +215,7 @@ CI runs `scripts/check.sh` with GCC and Clang in Debug and Release (one job adds
 
 ## Releasing
 
-1. Set the new version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) and `python/pyproject.toml`.
+1. Set the new version in `CMakeLists.txt` (`project(... VERSION x.y.z)`), `python/pyproject.toml` and `CITATION.cff` (also `date-released`).
 2. Add a section to `CHANGELOG.md`.
 3. Run `scripts/check.sh --browser` and the sanitizer suite (`scripts/run_tests.sh`) on the release commit.
 4. Tag it and push the tag: `git tag -a vx.y.z -m "AIXRay x.y.z" && git push origin vx.y.z`.

@@ -43,8 +43,9 @@ current tab.
 Every result has **JSON** and **Report (.md)** download buttons.
 
 **Your work is protected.** Loading an example, opening a file or opening a
-fuzz reproducer asks first if the editor has edits you have not saved; so
-does closing the page. **Clear** asks before discarding benchmark runs.
+fuzz reproducer asks first if you have edited the manifest since it was
+loaded; so does closing the page. **Save** downloads the file but does not
+turn this off, because the page cannot tell whether the download completed. **Clear** asks before discarding benchmark runs.
 
 **Keyboard.** Tab reaches every control and shows a focus outline. In the
 tab bar, the arrow keys, Home and End switch tabs. On narrow screens the

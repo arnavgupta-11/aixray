@@ -60,7 +60,8 @@ Not public: the C++ library API in `include/aixray/` (it may change in any
 
 - The `cpu` reference accumulates in double precision and supports any
   strided layout. It is checked against an independent NumPy implementation
-  to within 4 ulp ([ADR 0003](docs/design-decisions/0003-reference-semantics.md)).
+  to within 4·eps relative plus 4·eps absolute, where eps is the machine
+  epsilon of the tensor's dtype ([ADR 0003](docs/design-decisions/0003-reference-semantics.md)).
 - A comparison passes when every element satisfies
   `|candidate − reference| ≤ atol + rtol·|reference|`, with explicit rules for
   NaN and infinity. Tolerances must be finite and non-negative.

@@ -26,7 +26,7 @@ A milestone is marked done only when it meets its acceptance criteria.
 - [x] Contract validator (`AXR-3xx`); backend interface and capability checks (`AXR-4xx`)
 - [x] Aligned strided host tensors; reference kernels for six operations
 - [x] Platform-independent seeded inputs; execution engine; `aixray run`
-- [x] Kernels cross-checked against NumPy within 4 ulp
+- [x] Kernels cross-checked against NumPy within 4·eps (relative and absolute)
 
 ## Milestone 3: Differential testing
 - [x] Comparator with configurable atol/rtol and NaN/Inf rules (`AXR-5xx`)

@@ -530,8 +530,9 @@ current tab.
 Every result has **JSON** and **Report (.md)** download buttons.
 
 **Your work is protected.** Loading an example, opening a file or opening a
-fuzz reproducer asks first if the editor has edits you have not saved; so
-does closing the page. **Clear** asks before discarding benchmark runs.
+fuzz reproducer asks first if you have edited the manifest since it was
+loaded; so does closing the page. **Save** downloads the file but does not
+turn this off, because the page cannot tell whether the download completed. **Clear** asks before discarding benchmark runs.
 
 **Keyboard.** Tab reaches every control and shows a focus outline. In the
 tab bar, the arrow keys, Home and End switch tabs. On narrow screens the
@@ -962,7 +963,7 @@ scripts/run_tests.sh                                                      # both
 | Example fixtures | `examples/valid`, `examples/invalid` | `cli.valid.*`, `cli.run.*`, `cli.invalid.*` | every valid example validates and runs; every invalid example fails with the code in its file name |
 | CLI workflows | `tests/integration/` | `cli.*` | compare pass/fail, fuzz finds and minimizes the remainder bug, unknown backend, JSON output, and a full run → compare-files → save-failure → replay → benchmark → regression → fuzz → report chain |
 | Regression fixtures | `tests/regression/` | `regression.*` | minimized failures that must keep being detected (remainder bug; layernorm cancellation in `cpu-fast`) |
-| NumPy cross-check | `python/tests/test_cpu_reference.py` | `python.cpu_reference` | each operation's output recomputed from its recorded inputs in float64 NumPy, agreeing within 4 ulp; generated workloads (broadcasting, transposed/padded strides, axis 0, f64, normal inputs); inputs bit-identical to `python/aixray/rng.py`; reproducibility and layout independence |
+| NumPy cross-check | `python/tests/test_cpu_reference.py` | `python.cpu_reference` | each operation's output recomputed from its recorded inputs in float64 NumPy, agreeing within 4·eps relative plus 4·eps absolute (eps of the tensor's dtype); generated workloads (broadcasting, transposed/padded strides, axis 0, f64, normal inputs); inputs bit-identical to `python/aixray/rng.py`; reproducibility and layout independence |
 | Web app | `python/tests/test_ui_server.py` | same | every endpoint, token and Host checks, path traversal, input validation |
 | Web app in Chrome | `python/tests/e2e_ui.py` | `check.sh --browser` | confirmations before replacing unsaved edits or clearing runs; keyboard-only tabs (arrow keys, Home, End) and diagnostics; visible focus; no sideways scrolling, clipped tabs or squeezed text at 375 px; text contrast ≥ 4.5:1 |
 | JSON fuzz target | `tests/fuzz/json_fuzzer.cpp` | `fuzz.json_corpus` | replays the seed corpus; with Clang, a libFuzzer binary (CI runs it for 60 s) |
@@ -1138,7 +1139,7 @@ A milestone is marked done only when it meets its acceptance criteria.
 - [x] Contract validator (`AXR-3xx`); backend interface and capability checks (`AXR-4xx`)
 - [x] Aligned strided host tensors; reference kernels for six operations
 - [x] Platform-independent seeded inputs; execution engine; `aixray run`
-- [x] Kernels cross-checked against NumPy within 4 ulp
+- [x] Kernels cross-checked against NumPy within 4·eps (relative and absolute)
 
 ### Milestone 3: Differential testing
 - [x] Comparator with configurable atol/rtol and NaN/Inf rules (`AXR-5xx`)
