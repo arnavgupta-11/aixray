@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -19,13 +20,13 @@ import pytest
 from aixray import load_run, reference_operation, run_values, uniform_values
 
 
-def run(exe: str, manifest: Path, out: Path) -> dict:
+def run(exe: str, manifest: Path, out: Path) -> dict[str, Any]:
     proc = subprocess.run([exe, "run", str(manifest), f"--output={out}"], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     return load_run(out)
 
 
-def check_against_numpy(manifest: dict, doc: dict) -> None:
+def check_against_numpy(manifest: dict[str, Any], doc: dict[str, Any]) -> None:
     values = run_values(doc)
     dtypes = {t["id"]: t["dtype"] for t in manifest["tensors"]}
     for op in manifest["operations"]:
@@ -36,7 +37,7 @@ def check_against_numpy(manifest: dict, doc: dict) -> None:
         actual = values[out_id]
         assert actual.shape == expected.shape, op["id"]
         # f32: a few ulp at 1.0 is ~2.4e-7; scale with magnitude.
-        tol = 4 * np.finfo(np_dtype).eps
+        tol = float(4 * np.finfo(np_dtype).eps)
         np.testing.assert_allclose(actual, expected, rtol=tol, atol=tol, err_msg=f"operation {op['id']}")
 
 

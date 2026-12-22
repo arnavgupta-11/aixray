@@ -7,7 +7,7 @@ name = "aixray"
 version = "0.1.0"
 description = "Python tooling for AIXRay: local web app, NumPy reference, input generator port"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
 dependencies = []
 
@@ -22,3 +22,22 @@ include = ["aixray*"]
 
 [tool.setuptools.package-data]
 "aixray.ui" = ["static/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+# S101: pytest uses assert; S603/S607: the web app runs the aixray binary by design (no shell).
+ignore = ["S101", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"  # numpy stubs need 3.12; ruff enforces 3.10 syntax
+strict = true
+ignore_missing_imports = true
+
+[tool.ruff.lint.per-file-ignores]
+# Tests talk to the local test server with a fixed test token.
+"tests/*" = ["S105", "S106", "S310"]
+
