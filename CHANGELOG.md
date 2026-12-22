@@ -13,8 +13,8 @@ result formats; for the same input, every command prints the same output as
 ### Fixed
 - `--atol`, `--rtol`, `--threshold` and `--noise-factor` accepted `inf`, so
   `aixray compare --atol=inf` passed any candidate, even a broken one.
-  Numeric options must now be finite, and the whole argument must be a number
-  (exit code 2 otherwise).
+  Numeric options must now be finite and unsigned, and the whole argument
+  must be a number (exit code 2 otherwise; `-0` was also accepted before).
 - Web app: loading an example, opening a file or opening a fuzz reproducer
   replaced unsaved edits without asking; **Clear** discarded benchmark runs
   without asking. Both now ask first.
