@@ -1,4 +1,5 @@
 #include "aixray/benchmark.hpp"
+#include "aixray/text.hpp"
 
 #include <sys/resource.h>
 
@@ -46,12 +47,6 @@ std::vector<HostTensor> prepare(const Workload& w) {
     if (role_of(w, i) == TensorRole::Input) fill_input(tensors.back(), w.seed);
   }
   return tensors;
-}
-
-std::string num(double v) {
-  char buf[32];
-  std::snprintf(buf, sizeof buf, "%.4g", v);
-  return buf;
 }
 
 }  // namespace
@@ -131,7 +126,7 @@ BenchmarkResult run_benchmark(const Workload& w, Backend& backend, const Benchma
     d.hint = "use --iterations=30 or more";
   }
   if (r.execution.cv > 0.10) {
-    auto& d = diag.report(codes::kHighVariance, "Execution time varies by " + num(100 * r.execution.cv) +
+    auto& d = diag.report(codes::kHighVariance, "Execution time varies by " + format_general(100 * r.execution.cv, 4) +
                                                     "% (coefficient of variation) across iterations");
     d.hint = "close other programs, pin the CPU frequency, or increase --iterations; compare medians, not means";
   }
@@ -205,8 +200,8 @@ std::optional<json::Value> load_benchmark(const std::filesystem::path& path, Dia
   std::stringstream buffer;
   buffer << in.rdbuf();
   auto parsed = json::parse(buffer.str());
-  const json::Value* format = parsed.value ? parsed.value->find("format") : nullptr;
-  if (!in || format == nullptr || format->text != "aixray.benchmark.v1") {
+  const json::Value* format = (in && parsed.value) ? parsed.value->find("format") : nullptr;
+  if (!parsed.value || format == nullptr || format->text != "aixray.benchmark.v1") {
     auto& d =
         diag.report(codes::kInvalidResultFile, "'" + path.string() + "' is not a readable aixray.benchmark.v1 file");
     d.hint = "write one with `aixray benchmark <manifest> --output=FILE`";
@@ -217,7 +212,7 @@ std::optional<json::Value> load_benchmark(const std::filesystem::path& path, Dia
     diag.report(codes::kInvalidResultFile, "'" + path.string() + "' records a failed benchmark");
     return std::nullopt;
   }
-  return std::move(*parsed.value);
+  return std::move(parsed.value);
 }
 
 const json::Value* path_of(const json::Value& v, std::initializer_list<std::string_view> keys) {
@@ -331,18 +326,19 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
   }
   r.significant = std::fabs(diff) > r.noise_ms;
 
-  const std::string summary = "median " + num(r.baseline_median_ms) + " ms -> " + num(r.current_median_ms) + " ms (" +
-                              (r.change_percent >= 0 ? "+" : "") + num(r.change_percent) + "%)";
+  const std::string summary = "median " + format_general(r.baseline_median_ms, 4) + " ms -> " +
+                              format_general(r.current_median_ms, 4) + " ms (" + (r.change_percent >= 0 ? "+" : "") +
+                              format_general(r.change_percent, 4) + "%)";
   if (r.change_percent >= options.threshold_percent) {
     const bool definitive = r.significant && enough_runs;
     r.status = definitive ? RegressionResult::Status::Regression : RegressionResult::Status::PossibleRegression;
-    std::string why = definitive     ? ", beyond the between-run noise of " + num(r.noise_ms) + " ms"
+    std::string why = definitive     ? ", beyond the between-run noise of " + format_general(r.noise_ms, 4) + " ms"
                       : !enough_runs ? "; with fewer than " + std::to_string(options.min_runs) +
                                            " runs per side, run-to-run variation cannot be ruled out"
-                                     : ", but within the between-run noise of " + num(r.noise_ms) + " ms";
+                                     : ", but within the between-run noise of " + format_general(r.noise_ms, 4) + " ms";
     auto& d = diag.report(definitive ? codes::kRegression : codes::kPossibleRegression, "Execution " + summary + why);
-    d.expected = {"change < " + num(options.threshold_percent) + "%"};
-    d.received = {(r.change_percent >= 0 ? "+" : "") + num(r.change_percent) + "%"};
+    d.expected = {"change < " + format_general(options.threshold_percent, 4) + "%"};
+    d.received = {(r.change_percent >= 0 ? "+" : "") + format_general(r.change_percent, 4) + "%"};
     if (!enough_runs) {
       d.hint = "benchmark each version at least " + std::to_string(options.min_runs) +
                " times in separate processes and pass every file: --baseline=a1.json --baseline=a2.json ...";
@@ -357,6 +353,7 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
     r.recommendations = {"compare build configuration (build type, flags)", "compare compiler and runtime versions",
                          "check that input dimensions and dtypes are identical",
                          "check memory allocation (tensor bytes, peak RSS)",
+                         // NOLINTNEXTLINE(bugprone-suspicious-missing-comma): one sentence split over two lines
                          "repeat both measurements under controlled conditions (idle machine, separate processes, "
                          "more iterations)"};
   }
@@ -366,13 +363,8 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
 
 std::string regression_json(const std::vector<std::string>& baseline, const std::vector<std::string>& current,
                             const RegressionOptions& o, const RegressionResult& r) {
-  auto list = [](const std::vector<std::string>& v) {
-    std::string s = "[";
-    for (std::size_t i = 0; i < v.size(); ++i) s += (i > 0 ? "," : "") + json::quote(v[i]);
-    return s + "]";
-  };
   std::string out = "{\"format\":\"aixray.regression.v1\"";
-  out += ",\"baseline\":" + list(baseline) + ",\"current\":" + list(current);
+  out += ",\"baseline\":" + json::string_array(baseline) + ",\"current\":" + json::string_array(current);
   out +=
       ",\"baseline_runs\":" + std::to_string(r.baseline_runs) + ",\"current_runs\":" + std::to_string(r.current_runs);
   out += ",\"method\":" + json::quote(r.method);
@@ -384,8 +376,8 @@ std::string regression_json(const std::vector<std::string>& baseline, const std:
          ",\"current_median_ms\":" + json_value(r.current_median_ms);
   out += ",\"change_percent\":" + json_value(r.change_percent) + ",\"noise_ms\":" + json_value(r.noise_ms);
   out += std::string(",\"significant\":") + (r.significant ? "true" : "false");
-  out += ",\"condition_differences\":" + list(r.condition_differences);
-  out += ",\"recommendations\":" + list(r.recommendations);
+  out += ",\"condition_differences\":" + json::string_array(r.condition_differences);
+  out += ",\"recommendations\":" + json::string_array(r.recommendations);
   out += ",\"diagnostics\":[";
   for (std::size_t i = 0; i < r.diagnostics.size(); ++i) out += (i > 0 ? "," : "") + to_json(r.diagnostics[i]);
   std::string cmd = "aixray regression";

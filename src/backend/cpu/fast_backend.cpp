@@ -130,8 +130,8 @@ class CpuFastBackend final : public Backend {
     caps_.name = "cpu-fast";
     caps_.kind = "candidate";
     caps_.description = "Optimized CPU candidate: cache-friendly loops, accumulation in the tensor dtype";
-    for (const auto name : op_type_names()) {
-      caps_.operations.emplace_back(*parse_op_type(name), std::vector<DType>{DType::F32, DType::F64});
+    for (const OpType type : all_op_types()) {
+      caps_.operations.emplace_back(type, std::vector<DType>{DType::F32, DType::F64});
     }
     caps_.max_tensor_bytes = std::int64_t{2} << 30;
     caps_.max_total_bytes = std::int64_t{8} << 30;

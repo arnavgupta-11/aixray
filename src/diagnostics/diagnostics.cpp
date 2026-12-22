@@ -122,16 +122,6 @@ std::string join(const std::vector<std::string>& parts, std::string_view separat
   return out;
 }
 
-std::string json_string_array(const std::vector<std::string>& values) {
-  std::string out = "[";
-  for (std::size_t i = 0; i < values.size(); ++i) {
-    if (i > 0) out += ",";
-    out += json::quote(values[i]);
-  }
-  out += "]";
-  return out;
-}
-
 }  // namespace
 
 std::string format_text(const Diagnostic& d, std::string_view source_name) {
@@ -162,8 +152,8 @@ std::string to_json(const Diagnostic& d) {
   } else {
     out += ",\"line\":null,\"column\":null";
   }
-  out += ",\"expected\":" + json_string_array(d.expected);
-  out += ",\"received\":" + json_string_array(d.received);
+  out += ",\"expected\":" + json::string_array(d.expected);
+  out += ",\"received\":" + json::string_array(d.received);
   out += ",\"hint\":" + json::quote(d.hint);
   out += "}";
   return out;

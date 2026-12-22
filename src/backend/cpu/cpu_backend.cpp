@@ -197,8 +197,8 @@ class CpuBackend final : public Backend {
     caps_.name = "cpu";
     caps_.kind = "reference";
     caps_.description = "Single-threaded reference kernels; double accumulation; any strided layout";
-    for (const auto name : op_type_names()) {
-      caps_.operations.emplace_back(*parse_op_type(name), std::vector<DType>{DType::F32, DType::F64});
+    for (const OpType type : all_op_types()) {
+      caps_.operations.emplace_back(type, std::vector<DType>{DType::F32, DType::F64});
     }
     caps_.strided_tensors = true;
     caps_.max_rank = kMaxRank;

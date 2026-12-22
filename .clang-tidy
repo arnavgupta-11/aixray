@@ -1,0 +1,23 @@
+# Static analysis for AIXRay sources (run by scripts/check.sh).
+# Exclusions come last: later entries override earlier ones.
+# Excluded checks and why:
+#   bugprone-easily-swappable-parameters: flags every (shape, strides) pair; noise.
+#   bugprone-narrowing-conversions: already covered by -Wconversion in the build.
+#   performance-enum-size: shrinking enums to uint8_t saves nothing measurable here.
+#   performance-inefficient-vector-operation, -string-concatenation: they only
+#     fire on short lists and messages built once per command, never in kernels.
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  misc-unused-*,
+  readability-redundant-*,
+  readability-misleading-indentation,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -performance-enum-size,
+  -performance-inefficient-vector-operation,
+  -performance-inefficient-string-concatenation
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/include/aixray/.*'
