@@ -109,7 +109,7 @@ add_test(NAME cli.fuzz_finds_remainder_bug
   COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/matmul_relu.json
           -DCOMMAND=fuzz -DEXTRA_ARGS=--inject=remainder-bug -DEXPECT_EXIT=1 -DEXPECT_TEXT=minimized -P ${_run_cli})
 # Non-finite tolerances would make every comparison pass; they are usage errors.
-foreach(_bad inf nan -1 1e999 abc)
+foreach(_bad inf nan -1 -0 1e999 abc)
   add_test(NAME cli.rejects_tolerance_${_bad}
     COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/matmul_relu.json
             -DCOMMAND=compare -DEXTRA_ARGS=--atol=${_bad} -DEXPECT_EXIT=2 -P ${_run_cli})
