@@ -4,6 +4,42 @@ All notable changes are listed here. Versions follow semantic versioning;
 diagnostic codes, result formats and the manifest schema are part of the
 public interface.
 
+## [0.1.1] - 2026-12-22
+
+Quality release. No change to the manifest schema, diagnostic codes or
+result formats; for the same input, every command prints the same output as
+0.1.0 except where noted under Fixed.
+
+### Fixed
+- `--atol`, `--rtol`, `--threshold` and `--noise-factor` accepted `inf`, so
+  `aixray compare --atol=inf` passed any candidate, even a broken one.
+  Numeric options must now be finite, and the whole argument must be a number
+  (exit code 2 otherwise).
+- Web app: loading an example, opening a file or opening a fuzz reproducer
+  replaced unsaved edits without asking; **Clear** discarded benchmark runs
+  without asking. Both now ask first.
+- Web app: diagnostics could not be reached from the keyboard; tabs had no
+  keyboard navigation or ARIA state; the focus outline was nearly invisible;
+  editor line numbers had 2.5:1 contrast; on phone-width screens a tab was
+  cut off, the graph left a large blank area and result text was squeezed.
+
+### Changed
+- Python ≥ 3.10 is required (3.9 is end-of-life).
+- The CLI source is split into one file per command; shared string helpers
+  have a single implementation. No behaviour change: the output of 72 CLI
+  invocations was compared before and after.
+
+### Added
+- `scripts/check.sh`: formatting (clang-format, ruff), lint (ruff,
+  clang-tidy), types (mypy --strict), build with warnings as errors, every
+  test; `--browser` also tests the web app in headless Chrome. CI runs it.
+- `SPEC.md`, `DECISIONS.md`, and README sections on configuration and
+  releasing.
+
+### Security
+- GitHub Actions and GoogleTest are pinned to commit hashes; Python tools to
+  exact versions (`python/requirements-dev.txt`).
+
 ## [0.1.0] - 2026-11-17
 
 First public release.

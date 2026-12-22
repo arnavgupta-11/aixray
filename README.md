@@ -36,7 +36,7 @@ All of it is available from a CLI and from a **local web app**.
 
 ## Quick start
 
-Requirements: Linux, CMake ≥ 3.21, Ninja, GCC ≥ 12 or Clang ≥ 16, Python ≥ 3.9 (for the web app). The C++ core has no third-party dependencies; GoogleTest is downloaded for the tests.
+Requirements: Linux, CMake ≥ 3.21, Ninja, GCC ≥ 12 or Clang ≥ 16, Python ≥ 3.10 (for the web app). The C++ core has no third-party dependencies; GoogleTest is downloaded for the tests.
 
 ```bash
 git clone https://github.com/arnavgupta-11/aixray.git
@@ -64,7 +64,19 @@ Edit a manifest (or load an example) on the left; the computation graph redraws 
 - benchmarks collect into baseline and current sets for a regression check;
 - every result downloads as JSON or a Markdown report.
 
+It asks before replacing unsaved edits or clearing benchmark runs, works from the keyboard (arrow keys move between tabs; Enter on a diagnostic jumps to its line), and fits a phone-width screen.
+
 The server listens on 127.0.0.1 only and requires a per-session token, so other web pages cannot drive it. See [docs/web-app.md](docs/web-app.md).
+
+## Configuration
+
+AIXRay needs no accounts, keys or other secrets, so there is no `.env` file. The web app's access token is generated each time the server starts. Three environment variables are read:
+
+| Variable | Used by | Effect |
+|---|---|---|
+| `AIXRAY_EXE` | web app, Python tests | Path to the `aixray` binary. Otherwise the web app tries `--aixray`, then `PATH`, then `build/*/aixray` |
+| `AIXRAY_UI_LOG` | web app | Any non-empty value logs every HTTP request to the console |
+| `AIXRAY_CHECK_PRESET` | `scripts/check.sh` | CMake preset to build and test (default `dev`) |
 
 ## CLI tour
 
@@ -178,22 +190,45 @@ The fuzzer already found two real weaknesses in `cpu-fast`, kept as regression f
 
 ## Tests and quality
 
+One command says whether a change is ready:
+
+```bash
+pip install -r python/requirements-dev.txt   # numpy, pytest, ruff, mypy (pinned)
+scripts/check.sh                             # format, lint, clang-tidy, types, build (-Werror), all tests
+scripts/check.sh --fix                       # apply clang-format and ruff fixes first
+scripts/check.sh --browser                   # also drive the web app in headless Chrome
+```
+
+It needs clang-format and clang-tidy 18 and Node.js as well. It prints each step and exits 1 if any failed. CI runs this same script.
+
 | Suite | What it checks |
 |---|---|
 | 117 C++ unit tests (GoogleTest) | JSON reader, tensors, graph, every manifest/contract rule, kernels, RNG golden values, comparator, attribution, fuzzer, minimizer, benchmarks, regression statistics, reports, plugins |
 | CLI tests (CTest) | every example and invalid fixture, compare/fuzz/benchmark/regression/report workflows, regression fixtures |
 | NumPy cross-check (pytest) | each operation recomputed independently; inputs bit-identical to a Python port of the generator |
 | Web app tests (pytest) | every API endpoint, token and Host checks, input validation |
+| Web app in Chrome (`--browser`) | edit-loss confirmations, keyboard-only tabs and diagnostics, 375 px layout, WCAG AA text contrast |
 | Sanitizers | the whole suite under AddressSanitizer + UndefinedBehaviorSanitizer |
 | Fuzzing | JSON reader libFuzzer target; random-graph differential testing |
 
-CI runs GCC and Clang in Debug and Release with warnings as errors, a sanitizer job, and a short libFuzzer job. See [docs/testing.md](docs/testing.md).
+CI runs `scripts/check.sh` with GCC and Clang in Debug and Release (one job adds `--browser`), plus a sanitizer job and a short libFuzzer job. Actions and GoogleTest are pinned to exact commits. See [docs/testing.md](docs/testing.md).
+
+## Releasing
+
+1. Set the new version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) and `python/pyproject.toml`.
+2. Add a section to `CHANGELOG.md`.
+3. Run `scripts/check.sh --browser` and the sanitizer suite (`scripts/run_tests.sh`) on the release commit.
+4. Tag it and push the tag: `git tag -a vx.y.z -m "AIXRay x.y.z" && git push origin vx.y.z`.
+
+Pushing a `v*` tag starts `.github/workflows/release.yml`. It builds and tests the Release preset, then publishes a GitHub release with a Linux x86-64 archive (binary, example plugin, Python package, examples, docs). Deleting a published release or tag is possible but breaks anyone who already downloaded it, so check first.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
 | [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) | Everything about the project in one place |
+| [SPEC.md](SPEC.md) | What v0.1 promises: scope, interfaces, non-goals |
+| [DECISIONS.md](DECISIONS.md) | Index of design decisions |
 | [docs/workload-schema.md](docs/workload-schema.md) | Manifest format, contracts, semantics |
 | [docs/cli.md](docs/cli.md) | Every command and option |
 | [docs/web-app.md](docs/web-app.md) | The local web app |
