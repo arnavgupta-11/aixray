@@ -114,6 +114,16 @@ foreach(_bad inf nan -1 -0 1e999 abc)
     COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/matmul_relu.json
             -DCOMMAND=compare -DEXTRA_ARGS=--atol=${_bad} -DEXPECT_EXIT=2 -P ${_run_cli})
 endforeach()
+# Counts that do not fit in an int would silently wrap; they are usage errors.
+foreach(_case "fuzz;--cases=4294967297" "benchmark;--iterations=4294967297" "benchmark;--warmup=2147483648"
+        "compare;--repeat=4294967297")
+  list(GET _case 0 _cmd)
+  list(GET _case 1 _arg)
+  string(REGEX REPLACE "^--([a-z]+)=.*" "\\1" _name "${_arg}")
+  add_test(NAME cli.rejects_huge_${_cmd}_${_name}
+    COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DMANIFEST=${_examples}/matmul_relu.json
+            -DCOMMAND=${_cmd} -DEXTRA_ARGS=${_arg} -DEXPECT_EXIT=2 -P ${_run_cli})
+endforeach()
 add_test(NAME cli.workflow
   COMMAND ${CMAKE_COMMAND} -DAIXRAY_EXE=$<TARGET_FILE:aixray> -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
           -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/workflow -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/workflow.cmake)

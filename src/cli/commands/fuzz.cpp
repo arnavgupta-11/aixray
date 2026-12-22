@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -40,8 +41,8 @@ int cmd_fuzz(const std::vector<std::string_view>& args) {
   if (!o) return usage_error(error);
   FuzzOptions fo;
   const auto cases = parse_int(*o, "cases", 100, 1, error);
-  const auto seed = parse_int(*o, "seed", 0, 0, error);
-  const auto max_dim = parse_int(*o, "max-dim", 32, 1, error);
+  const auto seed = parse_int(*o, "seed", 0, 0, error, std::numeric_limits<long long>::max());
+  const auto max_dim = parse_int(*o, "max-dim", 32, 1, error, std::numeric_limits<long long>::max());
   const auto atol = parse_double(*o, "atol", error);
   const auto rtol = parse_double(*o, "rtol", error);
   if (!error.empty()) return usage_error(error);
