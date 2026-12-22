@@ -9,6 +9,7 @@ Starts the server on a free port and checks, in a real browser:
 - clearing benchmark runs asks first;
 - tabs follow the ARIA tabs pattern and work from the keyboard;
 - diagnostics are buttons that jump to their line;
+- leaving the page with unsaved edits is blocked until saved;
 - at 375 px wide nothing overflows the page sideways;
 - text colours meet WCAG AA contrast (4.5:1) against their backgrounds.
 Exits 1 on the first failed check.
@@ -223,6 +224,19 @@ def main() -> None:
             check(not low, "contrast also holds on the compare result" + ("" if not low else ": " + "; ".join(low[:8])))
             if args.shots:
                 page.screenshot(path=f"{args.shots}/narrow-compare.png", full_page=True)
+
+            # --- leaving with unsaved edits asks --------------------------------
+            # Headless Chrome under Playwright never shows the native "Leave site?"
+            # prompt (not even for a minimal page), so check that the handler
+            # cancels the event when, and only when, there are unsaved edits.
+            leave = (
+                "(() => { const e = new Event('beforeunload', {cancelable: true});"
+                " window.dispatchEvent(e); return e.defaultPrevented; })()"
+            )
+            page.fill("#manifest", page.input_value("#manifest") + " ")
+            check(page.evaluate(leave), "leaving with unsaved edits is blocked (browser asks)")
+            page.click("#download-manifest-btn")  # saving makes the edits saved
+            check(not page.evaluate(leave), "after Save, leaving is not blocked")
             browser.close()
         print("all browser checks passed")
     finally:

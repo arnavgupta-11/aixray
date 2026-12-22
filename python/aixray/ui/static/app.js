@@ -136,7 +136,11 @@ function replaceManifest(text, what) {
   return true;
 }
 
-window.addEventListener("beforeunload", (e) => { if (hasUnsavedEdits()) e.preventDefault(); });
+window.addEventListener("beforeunload", (e) => {
+  if (!hasUnsavedEdits()) return;
+  e.preventDefault();
+  e.returnValue = "";  // older browsers need this as well
+});
 
 $("#format-btn").addEventListener("click", () => {
   try { setManifest(JSON.stringify(JSON.parse(editor.value), null, 2) + "\n", { keepSavedState: true }); setStatus("Formatted."); }
