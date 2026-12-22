@@ -112,27 +112,47 @@ function jumpToLine(line) {
   editor.scrollTop = Math.max(0, (line - 4) * lineHeight);
 }
 
-function setManifest(text) {
+// The text as last loaded or saved; edits after that are "unsaved".
+state.savedText = "";
+const hasUnsavedEdits = () => editor.value !== state.savedText;
+
+function setManifest(text, { keepSavedState = false } = {}) {
   editor.value = text;
+  if (!keepSavedState) state.savedText = text;
   state.highlight = {};
   updateGutter();
   drawGraph();
 }
 
+// Loads new text into the editor, asking first if that would discard edits.
+// Returns false if the user chose to keep their edits.
+function replaceManifest(text, what) {
+  if (hasUnsavedEdits() && editor.value.trim() !== "" &&
+      !window.confirm(`Replace the manifest with ${what}? Your unsaved edits will be lost.`)) {
+    setStatus("Kept your edits.");
+    return false;
+  }
+  setManifest(text);
+  return true;
+}
+
+window.addEventListener("beforeunload", (e) => { if (hasUnsavedEdits()) e.preventDefault(); });
+
 $("#format-btn").addEventListener("click", () => {
-  try { setManifest(JSON.stringify(JSON.parse(editor.value), null, 2) + "\n"); setStatus("Formatted."); }
+  try { setManifest(JSON.stringify(JSON.parse(editor.value), null, 2) + "\n", { keepSavedState: true }); setStatus("Formatted."); }
   catch (e) { setStatus("Cannot format: " + e.message); }
 });
 $("#upload-btn").addEventListener("click", () => $("#upload-input").click());
 $("#upload-input").addEventListener("change", async (e) => {
   const f = e.target.files[0];
-  if (f) { setManifest(await f.text()); setStatus(`Opened ${f.name}.`); }
+  if (f && replaceManifest(await f.text(), `the file ${f.name}`)) setStatus(`Opened ${f.name}.`);
   e.target.value = "";
 });
 $("#download-manifest-btn").addEventListener("click", () => {
   let name = "workload";
   try { name = JSON.parse(editor.value).name || name; } catch { /* keep default */ }
   download(`${name}.json`, editor.value);
+  state.savedText = editor.value;
 });
 
 // ---------------------------------------------------------------- Graph
@@ -278,10 +298,30 @@ function gather(panel) {
   return body;
 }
 
-$$(".tab").forEach((t) => t.addEventListener("click", () => {
+function selectTab(t, { focus = false } = {}) {
   state.tab = t.dataset.tab;
-  $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
+  $$(".tab").forEach((x) => {
+    const on = x === t;
+    x.classList.toggle("active", on);
+    x.setAttribute("aria-selected", String(on));
+    x.tabIndex = on ? 0 : -1;
+  });
   $$(".tab-panel").forEach((p) => (p.hidden = p.dataset.panel !== state.tab));
+  if (focus) t.focus();
+  t.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern).
+$(".tabs").addEventListener("keydown", (e) => {
+  const tabs = $$(".tab");
+  const i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  selectTab(tabs[(next + tabs.length) % tabs.length], { focus: true });
+});
+$$(".tab").forEach((t) => t.addEventListener("click", () => {
+  selectTab(t);
 }));
 $$("[data-action]").forEach((b) => b.addEventListener("click", () => act(b.dataset.action)));
 
@@ -350,7 +390,9 @@ function downloads(kind, doc) {
 
 function diagnosticsList(diags) {
   if (!diags || !diags.length) return el("p", { class: "muted", text: "No diagnostics." });
-  return el("div", {}, diags.map((d) => el("div", { class: "diag " + d.severity, title: d.line ? "Jump to line " + d.line : "", onclick: () => jumpToLine(d.line) },
+  return el("div", {}, diags.map((d) => el(d.line ? "button" : "div", d.line
+      ? { type: "button", class: "diag jump " + d.severity, title: "Jump to line " + d.line, onclick: () => jumpToLine(d.line) }
+      : { class: "diag " + d.severity },
     el("span", { class: "code", text: d.code }),
     el("span", { class: "msg", text: d.message }),
     d.path || d.line ? el("span", { class: "meta" }, d.path ? el("span", { class: "mono", text: d.path }) : null, d.line ? ` · line ${d.line}:${d.column}` : null) : null,
@@ -524,7 +566,7 @@ function renderFuzz(doc, out) {
     out.append(el("h4", { text: "Minimized reproducer" }),
       el("p", {}, `The first failure was reduced in ${m.evaluations} evaluations to ${m.operations} operation(s): `, el("span", { class: "mono", text: m.tensors })),
       el("ul", {}, (m.steps || []).map((x) => el("li", { text: x }))),
-      el("div", { class: "form-row" }, el("button", { class: "btn primary", onclick: () => { setManifest(m.manifest); setStatus("Loaded the minimized reproducer into the editor. Compare it to see the failure."); } }, "Open in editor"),
+      el("div", { class: "form-row" }, el("button", { class: "btn primary", onclick: () => { if (replaceManifest(m.manifest, "the minimized reproducer")) setStatus("Loaded the minimized reproducer into the editor. Compare it to see the failure."); } }, "Open in editor"),
         el("button", { class: "btn", onclick: () => download("minimized.json", m.manifest) }, "Download manifest")),
       el("pre", { class: "code", text: m.manifest }));
   }
@@ -599,8 +641,16 @@ function renderRegression(doc, out) {
   out.append(el("h4", { text: "Diagnostics" }), diagnosticsList(doc.diagnostics));
 }
 
-$("#clear-baseline").addEventListener("click", () => { state.baseline = []; updateSets(); });
-$("#clear-current").addEventListener("click", () => { state.current = []; updateSets(); });
+function clearSet(name) {
+  const n = state[name].length;
+  if (n === 0) return;
+  if (!window.confirm(`Clear the ${n} ${name} run${n === 1 ? "" : "s"}? They cannot be recovered.`)) return;
+  state[name] = [];
+  updateSets();
+  setStatus(`Cleared the ${name} runs.`);
+}
+$("#clear-baseline").addEventListener("click", () => clearSet("baseline"));
+$("#clear-current").addEventListener("click", () => clearSet("current"));
 $("#regression-btn").addEventListener("click", async () => {
   setStatus("Checking for regression…", true);
   try {
@@ -643,7 +693,7 @@ async function start() {
   }
   select.addEventListener("change", () => {
     const ex = state.info.examples.find((x) => x.name === select.value);
-    if (ex) { setManifest(ex.manifest); setStatus(`Loaded ${ex.name}.`); }
+    if (ex && replaceManifest(ex.manifest, `the example ${ex.name}`)) setStatus(`Loaded ${ex.name}.`);
     select.value = "";
   });
   const first = state.info.examples.find((x) => x.name === "mlp_block") || state.info.examples[0];
