@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -55,9 +56,12 @@ std::optional<Options> parse_options(const std::vector<std::string_view>& args, 
 // infinite tolerance would make every comparison pass.
 std::optional<double> parse_double(const Options& o, const std::string& name, std::string& error);
 
-// Returns the option's value, or `fallback` when it is absent. An invalid
-// value sets `error` (callers check it) and also returns `fallback`.
-long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error);
+// Returns the option's value, or `fallback` when it is absent. A value that
+// is not a whole number in [min, max] sets `error` (callers check it) and also
+// returns `fallback`. The default max is the largest int, because most counts
+// end up in an int.
+long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error,
+                    long long max = std::numeric_limits<int>::max());
 
 inline std::string pad(const std::string& s, std::size_t n) {
   return s.size() < n ? s + std::string(n - s.size(), ' ') : s;

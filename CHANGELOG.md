@@ -15,6 +15,9 @@ result formats; for the same input, every command prints the same output as
   `aixray compare --atol=inf` passed any candidate, even a broken one.
   Numeric options must now be finite and unsigned, and the whole argument
   must be a number (exit code 2 otherwise; `-0` was also accepted before).
+- Counts larger than an `int` wrapped silently: `aixray fuzz --cases=4294967297`
+  ran 1 case. `--cases`, `--iterations`, `--warmup` and `--repeat` now accept
+  at most 2147483647 (exit code 2 otherwise). Present since 0.1.0.
 - Web app: loading an example, opening a file or opening a fuzz reproducer
   replaced unsaved edits without asking; **Clear** discarded benchmark runs
   without asking. Both now ask first.

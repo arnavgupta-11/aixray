@@ -86,14 +86,16 @@ std::optional<double> parse_double(const Options& o, const std::string& name, st
   return std::nullopt;
 }
 
-long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error) {
+long long parse_int(const Options& o, const std::string& name, long long fallback, long long min, std::string& error,
+                    long long max) {
   if (!o.has(name)) return fallback;
   const std::string text = o.get(name);
   const bool signed_text = !text.empty() && (text[0] == '-' || text[0] == '+');
   long long v = 0;
   const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), v);
-  if (!signed_text && ec == std::errc{} && end == text.data() + text.size() && v >= min) return v;
-  error = "--" + name + " must be an integer >= " + std::to_string(min) + ", got '" + text + "'";
+  if (!signed_text && ec == std::errc{} && end == text.data() + text.size() && v >= min && v <= max) return v;
+  error = "--" + name + " must be a whole number from " + std::to_string(min) + " to " + std::to_string(max) +
+          ", got '" + text + "'";
   return fallback;
 }
 
