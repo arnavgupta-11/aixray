@@ -153,11 +153,12 @@ RunResult run_workload(const Workload& workload, Backend& backend) {
         pos = workload.operations[i].source;
       }
     }
-    auto& d = diagnostics.report(codes::kExecutionFailed,
-                                 "Backend '" + result.backend + "' failed" +
-                                     (status.failed_operation.empty() ? "" : " in operation '" + status.failed_operation + "'") +
-                                     ": " + status.message,
-                                 path, pos);
+    auto& d = diagnostics.report(
+        codes::kExecutionFailed,
+        "Backend '" + result.backend + "' failed" +
+            (status.failed_operation.empty() ? "" : " in operation '" + status.failed_operation + "'") + ": " +
+            status.message,
+        path, pos);
     d.hint = "this is a backend error, not a manifest error; report it with the manifest and seed";
     result.diagnostics = diagnostics.items();
     return result;

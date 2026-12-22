@@ -55,7 +55,8 @@ std::string cell(std::string s) {
 }
 
 std::string status_badge(const std::string& status) {
-  if (status == "ok" || status == "pass" || status == "no-change" || status == "improvement") return "**" + status + "** ✅";
+  if (status == "ok" || status == "pass" || status == "no-change" || status == "improvement")
+    return "**" + status + "** ✅";
   if (status == "possible-regression") return "**" + status + "** ⚠️";
   return "**" + status + "** ❌";
 }
@@ -114,7 +115,8 @@ int diagnostics(Builder& b, const Value& doc, const std::string& heading) {
     const std::string sev = str(d, {"severity"});
     serious += sev == "error" || sev == "warning" ? 1 : 0;
     std::string where = str(d, {"path"}, "");
-    if (const Value* line = d.find("line"); line != nullptr && line->is(Type::Number)) where += " (line " + line->text + ")";
+    if (const Value* line = d.find("line"); line != nullptr && line->is(Type::Number))
+      where += " (line " + line->text + ")";
     rows.push_back({"`" + str(d, {"code"}) + "`", sev, str(d, {"message"}), where.empty() ? "—" : where});
   }
   b.table({"Code", "Severity", "Finding", "Location"}, rows);
@@ -170,7 +172,8 @@ std::string render_run(const Value& doc) {
       for (const auto& d : t.find("shape")->items) shape += (shape.empty() ? "" : ", ") + d.text;
       rows.push_back({"`" + str(t, {"id"}) + "`", str(t, {"role"}), "[" + shape + "] " + str(t, {"dtype"}),
                       str(t, {"stats", "min"}), str(t, {"stats", "max"}), str(t, {"stats", "mean"}),
-                      str(t, {"stats", "nan"}) + " / " + str(t, {"stats", "inf"}), "`" + str(t, {"stats", "checksum"}) + "`"});
+                      str(t, {"stats", "nan"}) + " / " + str(t, {"stats", "inf"}),
+                      "`" + str(t, {"stats", "checksum"}) + "`"});
     }
   }
   if (rows.empty()) {
@@ -180,9 +183,10 @@ std::string render_run(const Value& doc) {
     b.p("Checksums are FNV-1a hashes of the raw element bytes; equal checksums mean bit-identical values.");
   }
   const int serious = diagnostics(b, doc, "Detected anomalies");
-  hypotheses(b, {}, serious == 0 ? "Nothing to explain: no anomalies were detected."
-                                 : "AIXRay does not infer causes for run-level findings; the diagnostics above state "
-                                   "what was observed. Cause: unknown.");
+  hypotheses(b, {},
+             serious == 0 ? "Nothing to explain: no anomalies were detected."
+                          : "AIXRay does not infer causes for run-level findings; the diagnostics above state "
+                            "what was observed. Cause: unknown.");
   reproduce(b, doc);
   return b.take();
 }
@@ -191,8 +195,8 @@ std::string render_compare(const Value& doc) {
   Builder b;
   const std::string name = str(doc, {"workload", "name"});
   b.h1("AIXRay differential test: " + name);
-  b.p("Status: " + status_badge(str(doc, {"status"})) + " · reference `" + str(doc, {"reference"}) +
-      "` · candidate `" + str(doc, {"candidate"}) + "` · seed " + str(doc, {"workload", "seed"}));
+  b.p("Status: " + status_badge(str(doc, {"status"})) + " · reference `" + str(doc, {"reference"}) + "` · candidate `" +
+      str(doc, {"candidate"}) + "` · seed " + str(doc, {"workload", "seed"}));
   b.h2("Summary");
   int failing = 0, total = 0;
   if (const Value* t = doc.find("tensors")) {
@@ -202,11 +206,12 @@ std::string render_compare(const Value& doc) {
     }
   }
   const std::string attr = str(doc, {"attribution", "status"});
-  std::string summary = "Compared " + std::to_string(total) + " tensors with tolerance atol=" +
-                        str(doc, {"tolerance", "atol"}) + ", rtol=" + str(doc, {"tolerance", "rtol"}) +
-                        " (|candidate − reference| ≤ atol + rtol·|reference|). " + std::to_string(failing) +
-                        " differ beyond tolerance.";
-  if (attr == "localized") summary += " The divergence starts at operation `" + str(doc, {"attribution", "operation"}) + "`.";
+  std::string summary =
+      "Compared " + std::to_string(total) + " tensors with tolerance atol=" + str(doc, {"tolerance", "atol"}) +
+      ", rtol=" + str(doc, {"tolerance", "rtol"}) + " (|candidate − reference| ≤ atol + rtol·|reference|). " +
+      std::to_string(failing) + " differ beyond tolerance.";
+  if (attr == "localized")
+    summary += " The divergence starts at operation `" + str(doc, {"attribution", "operation"}) + "`.";
   if (attr == "unknown") summary += " The first divergent operation could not be identified.";
   if (total == 0) summary = "No comparison: at least one backend did not run the workload. See the anomalies below.";
   b.p(summary);
@@ -253,8 +258,8 @@ std::string render_fuzz(const Value& doc) {
   b.p("Status: " + status_badge(str(doc, {"status"})) + " · reference `" + str(doc, {"reference"}) + "` · candidate `" +
       str(doc, {"candidate"}) + "` · fuzz seed " + str(doc, {"options", "seed"}));
   b.h2("Summary");
-  b.p(str(doc, {"options", "cases"}) + " generated cases in " + str(doc, {"summary", "elapsed_ms"}) + " ms: " +
-      str(doc, {"summary", "passed"}) + " passed, " + str(doc, {"summary", "failed"}) + " failed, " +
+  b.p(str(doc, {"options", "cases"}) + " generated cases in " + str(doc, {"summary", "elapsed_ms"}) +
+      " ms: " + str(doc, {"summary", "passed"}) + " passed, " + str(doc, {"summary", "failed"}) + " failed, " +
       str(doc, {"summary", "invalid"}) + " invalid (rejected by validation before running), " +
       str(doc, {"summary", "errors"}) + " errors. The same command with the same seed generates the same cases.");
   if (const Value* inv = doc.find("invalid_codes"); inv != nullptr && !inv->keys.empty()) {
@@ -272,21 +277,24 @@ std::string render_fuzz(const Value& doc) {
     for (const auto& f : failures->items) {
       std::string codes;
       for (const auto& c : f.find("codes")->items) codes += (codes.empty() ? "" : ", ") + c.text;
-      rows.push_back({str(f, {"index"}), str(f, {"mutation"}), codes, str(f, {"divergent_operation"}), str(f, {"saved_as"})});
+      rows.push_back(
+          {str(f, {"index"}), str(f, {"mutation"}), codes, str(f, {"divergent_operation"}), str(f, {"saved_as"})});
     }
     b.table({"Case", "Mutation", "Codes", "First divergent operation", "Saved as"}, rows);
   }
   if (const Value* m = doc.find("minimized"); m != nullptr && m->is(Type::Object)) {
     b.h2("Minimized reproducer");
     b.p("The first failure was reduced in " + str(*m, {"evaluations"}) + " evaluations to " + str(*m, {"operations"}) +
-        " operation(s) with tensors " + str(*m, {"tensors"}) + ". Every step below was kept only because the case "
+        " operation(s) with tensors " + str(*m, {"tensors"}) +
+        ". Every step below was kept only because the case "
         "still failed the same way.");
     for (const auto& s : strings(m->find("steps"))) b.bullet(s);
     b.end_list();
     b.code(str(*m, {"manifest"}), "json");
   }
-  hypotheses(b, {}, "The fuzzer reports where failures occur, not why. Run `aixray compare` on a saved case for "
-                    "attribution evidence and hypotheses. Cause: unknown.");
+  hypotheses(b, {},
+             "The fuzzer reports where failures occur, not why. Run `aixray compare` on a saved case for "
+             "attribution evidence and hypotheses. Cause: unknown.");
   reproduce(b, doc);
   return b.take();
 }
@@ -315,10 +323,11 @@ std::string render_benchmark(const Value& doc) {
                       str(doc, {"timing_ms", metric, "cv"})});
     }
     b.table({"Metric (ms)", "Samples", "Median", "Mean", "Min", "Max", "MAD", "CV"}, rows);
-    b.table({"Measurement", "Value"}, {{"Cold start (allocation + inputs + first run)", str(doc, {"timing_ms", "cold_start"}) + " ms"},
-                                       {"Compilation", "not applicable for this backend"},
-                                       {"Tensor storage", str(doc, {"memory", "tensor_bytes"}) + " bytes"},
-                                       {"Peak RSS", str(doc, {"memory", "peak_rss_kib"}) + " KiB"}});
+    b.table({"Measurement", "Value"},
+            {{"Cold start (allocation + inputs + first run)", str(doc, {"timing_ms", "cold_start"}) + " ms"},
+             {"Compilation", "not applicable for this backend"},
+             {"Tensor storage", str(doc, {"memory", "tensor_bytes"}) + " bytes"},
+             {"Peak RSS", str(doc, {"memory", "peak_rss_kib"}) + " KiB"}});
   }
   diagnostics(b, doc, "Detected anomalies");
   b.h2("Methodology");
@@ -334,16 +343,18 @@ std::string render_regression(const Value& doc) {
   b.h1("AIXRay performance regression check: " + str(doc, {"workload"}));
   b.p("Status: " + status_badge(str(doc, {"status"})));
   b.h2("Summary");
-  b.table({"", "Value"}, {{"Baseline median", str(doc, {"baseline_median_ms"}) + " ms (" + str(doc, {"baseline_runs"}) + " run(s))"},
-                         {"Current median", str(doc, {"current_median_ms"}) + " ms (" + str(doc, {"current_runs"}) + " run(s))"},
-                         {"Change", str(doc, {"change_percent"}) + " %"},
-                         {"Threshold", str(doc, {"options", "threshold_percent"}) + " %"},
-                         {"Noise bound", str(doc, {"noise_ms"}) + " ms (" + str(doc, {"options", "noise_factor"}) +
-                                             " × combined standard error of the medians)"},
-                         {"Beyond noise", str(doc, {"significant"})},
-                         {"Noise estimate", str(doc, {"method"})}});
+  b.table({"", "Value"},
+          {{"Baseline median", str(doc, {"baseline_median_ms"}) + " ms (" + str(doc, {"baseline_runs"}) + " run(s))"},
+           {"Current median", str(doc, {"current_median_ms"}) + " ms (" + str(doc, {"current_runs"}) + " run(s))"},
+           {"Change", str(doc, {"change_percent"}) + " %"},
+           {"Threshold", str(doc, {"options", "threshold_percent"}) + " %"},
+           {"Noise bound", str(doc, {"noise_ms"}) + " ms (" + str(doc, {"options", "noise_factor"}) +
+                               " × combined standard error of the medians)"},
+           {"Beyond noise", str(doc, {"significant"})},
+           {"Noise estimate", str(doc, {"method"})}});
   b.p("A **regression** needs a change above the threshold, beyond the noise bound, *and* at least " +
-      str(doc, {"options", "min_runs"}) + " independent runs per side, because timings shift between processes in "
+      str(doc, {"options", "min_runs"}) +
+      " independent runs per side, because timings shift between processes in "
       "ways a single run cannot measure. Anything less is reported as a **possible regression**: repeat the "
       "measurements before acting on it.");
   b.h2("Measurement conditions (facts)");
@@ -363,9 +374,11 @@ std::string render_regression(const Value& doc) {
     for (const auto& r : recs) b.bullet(r);
     b.end_list();
   }
-  hypotheses(b, {}, diffs.empty() ? "Unknown. Conditions match, so the change is attributable to the code or data under "
-                                    "test, but AIXRay cannot tell which part."
-                                  : "Unknown. Conditions differ (above), and any of those differences may explain the change.");
+  hypotheses(b, {},
+             diffs.empty()
+                 ? "Unknown. Conditions match, so the change is attributable to the code or data under "
+                   "test, but AIXRay cannot tell which part."
+                 : "Unknown. Conditions differ (above), and any of those differences may explain the change.");
   reproduce(b, doc);
   return b.take();
 }

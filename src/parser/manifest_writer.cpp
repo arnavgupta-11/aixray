@@ -29,8 +29,7 @@ std::string init_json(const InitSpec& s) {
     case InitKind::Normal:
       return "{\"distribution\": \"normal\", \"mean\": " + json::format_number(s.mean) +
              ", \"std\": " + json::format_number(s.stddev) + "}";
-    case InitKind::Constant:
-      return "{\"distribution\": \"constant\", \"value\": " + json::format_number(s.value) + "}";
+    case InitKind::Constant: return "{\"distribution\": \"constant\", \"value\": " + json::format_number(s.value) + "}";
   }
   return "{}";
 }
@@ -59,7 +58,8 @@ std::string operation_json(const Operation& op) {
 
 std::string to_manifest_json(const Workload& w) {
   std::string out = "{\n";
-  out += "  \"schema_version\": " + json::quote(w.schema_version.empty() ? std::string(kSchemaVersion) : w.schema_version) + ",\n";
+  out += "  \"schema_version\": " +
+         json::quote(w.schema_version.empty() ? std::string(kSchemaVersion) : w.schema_version) + ",\n";
   out += "  \"name\": " + json::quote(w.name) + ",\n";
   if (!w.description.empty()) out += "  \"description\": " + json::quote(w.description) + ",\n";
   out += "  \"seed\": " + std::to_string(w.seed) + ",\n";
@@ -75,7 +75,8 @@ std::string to_manifest_json(const Workload& w) {
   if (w.outputs_declared) out += ",\n  \"outputs\": " + strings(w.outputs);
   out += ",\n  \"checks\": {\"atol\": " + json::format_number(w.tolerance.atol) +
          ", \"rtol\": " + json::format_number(w.tolerance.rtol) + "}";
-  if (!w.required_backends.empty()) out += ",\n  \"requirements\": {\"backends\": " + strings(w.required_backends) + "}";
+  if (!w.required_backends.empty())
+    out += ",\n  \"requirements\": {\"backends\": " + strings(w.required_backends) + "}";
   return out + "\n}\n";
 }
 

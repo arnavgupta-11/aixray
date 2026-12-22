@@ -36,9 +36,9 @@ namespace aixray {
 struct SampleStats {
   std::size_t count = 0;
   double min = 0, max = 0, mean = 0, median = 0, stddev = 0;
-  double mad = 0;   // median absolute deviation
+  double mad = 0;  // median absolute deviation
   double p10 = 0, p90 = 0;
-  double cv = 0;    // stddev / mean
+  double cv = 0;  // stddev / mean
 };
 
 SampleStats summarize(std::vector<double> samples);
@@ -82,11 +82,11 @@ struct RegressionResult {
   double baseline_median_ms = 0;
   double current_median_ms = 0;
   double change_percent = 0;
-  double noise_ms = 0;        // the noise bound the difference was compared with
-  bool significant = false;   // |difference| > noise bound
+  double noise_ms = 0;       // the noise bound the difference was compared with
+  bool significant = false;  // |difference| > noise bound
   int baseline_runs = 0;
   int current_runs = 0;
-  std::string method;         // how the noise bound was estimated
+  std::string method;                              // how the noise bound was estimated
   std::vector<std::string> condition_differences;  // facts: what differs between the two measurements
   std::vector<std::string> recommendations;        // what to check next (not conclusions)
   std::vector<Diagnostic> diagnostics;

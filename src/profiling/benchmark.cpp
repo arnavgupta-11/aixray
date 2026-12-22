@@ -144,8 +144,8 @@ namespace {
 
 std::string stats_json(const SampleStats& s) {
   return "{\"count\":" + std::to_string(s.count) + ",\"min\":" + json_value(s.min) + ",\"max\":" + json_value(s.max) +
-         ",\"mean\":" + json_value(s.mean) + ",\"median\":" + json_value(s.median) + ",\"stddev\":" +
-         json_value(s.stddev) + ",\"mad\":" + json_value(s.mad) + ",\"p10\":" + json_value(s.p10) +
+         ",\"mean\":" + json_value(s.mean) + ",\"median\":" + json_value(s.median) +
+         ",\"stddev\":" + json_value(s.stddev) + ",\"mad\":" + json_value(s.mad) + ",\"p10\":" + json_value(s.p10) +
          ",\"p90\":" + json_value(s.p90) + ",\"cv\":" + json_value(s.cv) + "}";
 }
 
@@ -160,7 +160,9 @@ std::string samples_json(const std::vector<double>& v) {
 std::string benchmark_json(const std::string& manifest_path, const Workload& w, const BenchmarkResult& r,
                            const std::string& reproduce) {
   std::string shapes;
-  for (const auto& t : w.tensors) shapes += std::string(shapes.empty() ? "" : ",") + json::quote(t.id + " " + format_shape(t.shape) + " " + std::string(to_string(t.dtype)));
+  for (const auto& t : w.tensors)
+    shapes += std::string(shapes.empty() ? "" : ",") +
+              json::quote(t.id + " " + format_shape(t.shape) + " " + std::string(to_string(t.dtype)));
   std::string out = "{\"format\":\"aixray.benchmark.v1\"";
   out += ",\"manifest\":" + json::quote(manifest_path);
   out += std::string(",\"status\":") + (r.ok ? "\"ok\"" : "\"failed\"");
@@ -168,15 +170,18 @@ std::string benchmark_json(const std::string& manifest_path, const Workload& w, 
          ",\"fingerprint\":" + json::quote(workload_fingerprint(w)) + ",\"tensors\":[" + shapes + "]}";
   out += ",\"backend\":" + json::quote(r.backend);
   out += ",\"environment\":" + to_json(collect_environment());
-  out += ",\"options\":{\"warmup\":" + std::to_string(r.options.warmup) + ",\"iterations\":" + std::to_string(r.options.iterations) + "}";
+  out += ",\"options\":{\"warmup\":" + std::to_string(r.options.warmup) +
+         ",\"iterations\":" + std::to_string(r.options.iterations) + "}";
   out += ",\"diagnostics\":[";
   for (std::size_t i = 0; i < r.diagnostics.size(); ++i) out += (i > 0 ? "," : "") + to_json(r.diagnostics[i]);
   out += "]";
   if (r.ok) {
     out += ",\"timing_ms\":{\"cold_start\":" + json_value(r.cold_start_ms) + ",\"compilation\":null" +
            ",\"execution\":" + stats_json(r.execution) + ",\"end_to_end\":" + stats_json(r.end_to_end) + "}";
-    out += ",\"samples_ms\":{\"execution\":" + samples_json(r.execution_ms) + ",\"end_to_end\":" + samples_json(r.end_to_end_ms) + "}";
-    out += ",\"memory\":{\"tensor_bytes\":" + std::to_string(r.tensor_bytes) + ",\"peak_rss_kib\":" + std::to_string(r.peak_rss_kib) + "}";
+    out += ",\"samples_ms\":{\"execution\":" + samples_json(r.execution_ms) +
+           ",\"end_to_end\":" + samples_json(r.end_to_end_ms) + "}";
+    out += ",\"memory\":{\"tensor_bytes\":" + std::to_string(r.tensor_bytes) +
+           ",\"peak_rss_kib\":" + std::to_string(r.peak_rss_kib) + "}";
   }
   out += ",\"reproduce\":" + json::quote(reproduce) + "}";
   return out;
@@ -202,7 +207,8 @@ std::optional<json::Value> load_benchmark(const std::filesystem::path& path, Dia
   auto parsed = json::parse(buffer.str());
   const json::Value* format = parsed.value ? parsed.value->find("format") : nullptr;
   if (!in || format == nullptr || format->text != "aixray.benchmark.v1") {
-    auto& d = diag.report(codes::kInvalidResultFile, "'" + path.string() + "' is not a readable aixray.benchmark.v1 file");
+    auto& d =
+        diag.report(codes::kInvalidResultFile, "'" + path.string() + "' is not a readable aixray.benchmark.v1 file");
     d.hint = "write one with `aixray benchmark <manifest> --output=FILE`";
     return std::nullopt;
   }
@@ -260,7 +266,8 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
     for (const auto& doc : *side) {
       if (text_at(doc, {"workload", "fingerprint"}) == fingerprint) continue;
       auto& d = diag.report(codes::kWorkloadsDiffer, "The benchmark files measure different workloads (fingerprint " +
-                                                         fingerprint + " vs " + text_at(doc, {"workload", "fingerprint"}) + ")");
+                                                         fingerprint + " vs " +
+                                                         text_at(doc, {"workload", "fingerprint"}) + ")");
       d.hint = "benchmark the same manifest (same tensors and operations) for every file";
       r.diagnostics = diag.items();
       return r;
@@ -281,8 +288,8 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
     const std::string a = text_at(base.front(), f.keys), b = text_at(cur.front(), f.keys);
     if (a == b) continue;
     r.condition_differences.push_back(std::string(f.label) + ": '" + a + "' -> '" + b + "'");
-    auto& d = diag.report(codes::kConditionsDiffer, std::string("Measurement conditions differ: ") + f.label + " '" + a +
-                                                       "' (baseline) vs '" + b + "' (current)");
+    auto& d = diag.report(codes::kConditionsDiffer, std::string("Measurement conditions differ: ") + f.label + " '" +
+                                                        a + "' (baseline) vs '" + b + "' (current)");
     d.hint = "a timing difference may come from this change rather than from the code under test";
   }
   if (text_at(base.front(), {"workload", "seed"}) != text_at(cur.front(), {"workload", "seed"})) {
@@ -329,7 +336,7 @@ RegressionResult compare_benchmark_files(const std::vector<std::filesystem::path
   if (r.change_percent >= options.threshold_percent) {
     const bool definitive = r.significant && enough_runs;
     r.status = definitive ? RegressionResult::Status::Regression : RegressionResult::Status::PossibleRegression;
-    std::string why = definitive ? ", beyond the between-run noise of " + num(r.noise_ms) + " ms"
+    std::string why = definitive     ? ", beyond the between-run noise of " + num(r.noise_ms) + " ms"
                       : !enough_runs ? "; with fewer than " + std::to_string(options.min_runs) +
                                            " runs per side, run-to-run variation cannot be ruled out"
                                      : ", but within the between-run noise of " + num(r.noise_ms) + " ms";
@@ -366,13 +373,15 @@ std::string regression_json(const std::vector<std::string>& baseline, const std:
   };
   std::string out = "{\"format\":\"aixray.regression.v1\"";
   out += ",\"baseline\":" + list(baseline) + ",\"current\":" + list(current);
-  out += ",\"baseline_runs\":" + std::to_string(r.baseline_runs) + ",\"current_runs\":" + std::to_string(r.current_runs);
+  out +=
+      ",\"baseline_runs\":" + std::to_string(r.baseline_runs) + ",\"current_runs\":" + std::to_string(r.current_runs);
   out += ",\"method\":" + json::quote(r.method);
   out += ",\"status\":" + json::quote(to_string(r.status));
   out += ",\"workload\":" + json::quote(r.workload) + ",\"metric\":" + json::quote(r.metric);
-  out += ",\"options\":{\"threshold_percent\":" + json_value(o.threshold_percent) + ",\"noise_factor\":" +
-         json_value(o.noise_factor) + ",\"min_runs\":" + std::to_string(o.min_runs) + "}";
-  out += ",\"baseline_median_ms\":" + json_value(r.baseline_median_ms) + ",\"current_median_ms\":" + json_value(r.current_median_ms);
+  out += ",\"options\":{\"threshold_percent\":" + json_value(o.threshold_percent) +
+         ",\"noise_factor\":" + json_value(o.noise_factor) + ",\"min_runs\":" + std::to_string(o.min_runs) + "}";
+  out += ",\"baseline_median_ms\":" + json_value(r.baseline_median_ms) +
+         ",\"current_median_ms\":" + json_value(r.current_median_ms);
   out += ",\"change_percent\":" + json_value(r.change_percent) + ",\"noise_ms\":" + json_value(r.noise_ms);
   out += std::string(",\"significant\":") + (r.significant ? "true" : "false");
   out += ",\"condition_differences\":" + list(r.condition_differences);

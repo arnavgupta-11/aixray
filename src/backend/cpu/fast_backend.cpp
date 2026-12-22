@@ -62,7 +62,8 @@ void softmax_fast(const HostTensor& x, HostTensor& out, std::size_t axis) {
   T* po = out.typed<T>();
   slices(xd, od, axis, [&](std::int64_t xb, std::int64_t ob) {
     T max = -std::numeric_limits<T>::infinity();
-    for (std::int64_t k = 0; k < n; ++k) max = std::isnan(px[xb + k * xs]) ? px[xb + k * xs] : std::max(max, px[xb + k * xs]);
+    for (std::int64_t k = 0; k < n; ++k)
+      max = std::isnan(px[xb + k * xs]) ? px[xb + k * xs] : std::max(max, px[xb + k * xs]);
     T sum = 0;
     for (std::int64_t k = 0; k < n; ++k) {
       const T e = std::exp(px[xb + k * xs] - max);

@@ -35,8 +35,8 @@ Arity arity(OpType type);
 std::span<const std::string_view> allowed_attributes(OpType type);
 
 struct OpAttributes {
-  std::int64_t axis = -1;   // softmax, layernorm
-  double epsilon = 1e-5;    // layernorm
+  std::int64_t axis = -1;  // softmax, layernorm
+  double epsilon = 1e-5;   // layernorm
 };
 
 struct Operation {

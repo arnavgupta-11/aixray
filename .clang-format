@@ -1,0 +1,10 @@
+# Style used across AIXRay: Google base, 2-space indent, 120 columns.
+BasedOnStyle: Google
+ColumnLimit: 120
+IndentWidth: 2
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortCaseLabelsOnASingleLine: true
+IncludeBlocks: Preserve
+DerivePointerAlignment: false
+PointerAlignment: Left

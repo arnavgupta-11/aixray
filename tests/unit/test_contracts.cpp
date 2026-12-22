@@ -69,10 +69,11 @@ TEST(Contracts, DTypeRules) {
                   "AXR-301"));
   EXPECT_TRUE(has(contracts(manifest(t("a", "[2]", "bool") + "," + t("c", "[2]", "bool"), op("relu", R"(["a"])", "c"))),
                   "AXR-302"));
-  EXPECT_TRUE(has(contracts(manifest(t("a", "[2]", "i32") + "," + t("c", "[2]", "i32"), op("softmax", R"(["a"])", "c"))),
-                  "AXR-302"));
-  EXPECT_TRUE(contracts(manifest(t("a", "[2]", "i32") + "," + t("c", "[2]", "i32"), op("relu", R"(["a"])", "c")))
-                  .empty());
+  EXPECT_TRUE(
+      has(contracts(manifest(t("a", "[2]", "i32") + "," + t("c", "[2]", "i32"), op("softmax", R"(["a"])", "c"))),
+          "AXR-302"));
+  EXPECT_TRUE(
+      contracts(manifest(t("a", "[2]", "i32") + "," + t("c", "[2]", "i32"), op("relu", R"(["a"])", "c"))).empty());
 }
 
 TEST(Contracts, ShapeRules) {
@@ -82,16 +83,16 @@ TEST(Contracts, ShapeRules) {
   EXPECT_TRUE(has(contracts(manifest(t("a", "[2, 3]") + "," + t("b", "[3]") + "," + t("c", "[3]"),
                                      op("multiply", R"(["a", "b"])", "c"))),
                   "AXR-303"));
-  EXPECT_TRUE(has(contracts(manifest(t("a", "[2, 3]") + "," + t("c", "[3, 2]"), op("relu", R"(["a"])", "c"))),
-                  "AXR-303"));
+  EXPECT_TRUE(
+      has(contracts(manifest(t("a", "[2, 3]") + "," + t("c", "[3, 2]"), op("relu", R"(["a"])", "c"))), "AXR-303"));
 }
 
 TEST(Contracts, MatMulRules) {
   EXPECT_TRUE(has(contracts(manifest(t("a", "[2, 3, 4]") + "," + t("b", "[4, 2]") + "," + t("c", "[2, 2]"),
                                      op("matmul", R"(["a", "b"])", "c"))),
                   "AXR-305"));
-  const auto inner = contracts(manifest(t("a", "[4, 8]") + "," + t("b", "[6, 8]") + "," + t("c", "[4, 8]"),
-                                        op("matmul", R"(["a", "b"])", "c")));
+  const auto inner = contracts(
+      manifest(t("a", "[4, 8]") + "," + t("b", "[6, 8]") + "," + t("c", "[4, 8]"), op("matmul", R"(["a", "b"])", "c")));
   ASSERT_TRUE(has(inner, "AXR-306"));
   EXPECT_EQ(inner.front().received, (std::vector<std::string>{"a [4, 8] f32", "b [6, 8] f32"}));
   EXPECT_TRUE(has(contracts(manifest(t("a", "[4, 8]") + "," + t("b", "[8, 6]") + "," + t("c", "[6, 4]"),
@@ -100,21 +101,22 @@ TEST(Contracts, MatMulRules) {
 }
 
 TEST(Contracts, LayerNormParameterShapes) {
-  EXPECT_TRUE(has(contracts(manifest(t("x", "[2, 5]") + "," + t("g", "[2]") + "," + t("b", "[5]") + "," + t("y", "[2, 5]"),
-                                     op("layernorm", R"(["x", "g", "b"])", "y"))),
-                  "AXR-307"));
+  EXPECT_TRUE(
+      has(contracts(manifest(t("x", "[2, 5]") + "," + t("g", "[2]") + "," + t("b", "[5]") + "," + t("y", "[2, 5]"),
+                             op("layernorm", R"(["x", "g", "b"])", "y"))),
+          "AXR-307"));
 }
 
 TEST(Contracts, OutputMustNotOverlap) {
-  const auto ds = contracts(manifest(
-      t("a", "[2, 2]") + "," + t("c", "[2, 2]", "f32", R"(, "layout": "strided", "strides": [1, 1])"),
-      op("relu", R"(["a"])", "c")));
+  const auto ds = contracts(
+      manifest(t("a", "[2, 2]") + "," + t("c", "[2, 2]", "f32", R"(, "layout": "strided", "strides": [1, 1])"),
+               op("relu", R"(["a"])", "c")));
   EXPECT_TRUE(has(ds, "AXR-308"));
 }
 
 TEST(Contracts, DiagnosticsPointAtOperation) {
-  const auto ds = contracts(manifest(t("a", "[2, 3]") + "," + t("b", "[3, 2]") + "," + t("c", "[2, 3]"),
-                                     op("add", R"(["a", "b"])", "c")));
+  const auto ds = contracts(
+      manifest(t("a", "[2, 3]") + "," + t("b", "[3, 2]") + "," + t("c", "[2, 3]"), op("add", R"(["a", "b"])", "c")));
   ASSERT_EQ(ds.size(), 1u);
   EXPECT_EQ(ds[0].path, std::string("/operations/0"));
   EXPECT_EQ(ds[0].pos.line, 1u);

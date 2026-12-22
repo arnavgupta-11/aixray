@@ -11,8 +11,8 @@ struct Environment {
   std::string compiler;
   std::string build_type;
   std::string cxx_standard;
-  std::string os;            // e.g. "Linux 6.8.0 x86_64"
-  std::string cpu_model;     // from /proc/cpuinfo when available
+  std::string os;         // e.g. "Linux 6.8.0 x86_64"
+  std::string cpu_model;  // from /proc/cpuinfo when available
   unsigned hardware_threads = 0;
 };
 
