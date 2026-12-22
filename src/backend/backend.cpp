@@ -1,4 +1,5 @@
 #include "aixray/backend.hpp"
+#include "aixray/text.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -68,8 +69,6 @@ std::vector<std::string> BackendRegistry::names() const {
 
 namespace {
 
-std::string squote(std::string_view s) { return "'" + std::string(s) + "'"; }
-
 std::vector<std::string> dtype_list(const std::vector<DType>& dtypes) {
   std::vector<std::string> out;
   for (const DType d : dtypes) out.emplace_back(to_string(d));
@@ -83,13 +82,14 @@ std::int64_t storage_bytes(const TensorDescriptor& t) {
 }  // namespace
 
 void check_backend_support(const Workload& w, const BackendCapabilities& caps, Diagnostics& diag) {
-  const std::string backend = squote(caps.name);
+  const std::string backend = single_quoted(caps.name);
 
   if (!w.required_backends.empty() &&
       std::find(w.required_backends.begin(), w.required_backends.end(), caps.name) == w.required_backends.end()) {
-    auto& d = diag.report(codes::kBackendNotAllowed,
-                          "Workload " + squote(w.name) + " does not list backend " + backend + " in its requirements",
-                          "/requirements/backends");
+    auto& d =
+        diag.report(codes::kBackendNotAllowed,
+                    "Workload " + single_quoted(w.name) + " does not list backend " + backend + " in its requirements",
+                    "/requirements/backends");
     d.expected = w.required_backends;
     d.received = {caps.name};
   }
@@ -99,8 +99,8 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::string path = "/operations/" + std::to_string(i);
     if (!caps.supports(op.type)) {
       auto& d = diag.report(codes::kOpNotSupportedByBackend,
-                            "Backend " + backend + " does not implement operation type " + squote(to_string(op.type)) +
-                                " (operation " + squote(op.id) + ")",
+                            "Backend " + backend + " does not implement operation type " +
+                                single_quoted(to_string(op.type)) + " (operation " + single_quoted(op.id) + ")",
                             path, op.source);
       d.received = {std::string(to_string(op.type))};
       continue;
@@ -108,8 +108,8 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const DType dtype = w.find_tensor(op.outputs.front())->dtype;
     if (!caps.supports(op.type, dtype)) {
       auto& d = diag.report(codes::kDTypeNotSupportedByBackend,
-                            "Backend " + backend + " does not implement " + squote(to_string(op.type)) + " for " +
-                                std::string(to_string(dtype)) + " (operation " + squote(op.id) + ")",
+                            "Backend " + backend + " does not implement " + single_quoted(to_string(op.type)) +
+                                " for " + std::string(to_string(dtype)) + " (operation " + single_quoted(op.id) + ")",
                             path, op.source);
       d.expected = dtype_list(caps.dtypes_for(op.type));
       d.received = {std::string(to_string(dtype))};
@@ -122,16 +122,17 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::string path = "/tensors/" + std::to_string(i);
     if (t.rank() > caps.max_rank) {
       auto& d = diag.report(codes::kRankNotSupportedByBackend,
-                            "Tensor " + squote(t.id) + " has rank " + std::to_string(t.rank()) + "; backend " +
+                            "Tensor " + single_quoted(t.id) + " has rank " + std::to_string(t.rank()) + "; backend " +
                                 backend + " supports up to " + std::to_string(caps.max_rank),
                             path, t.source);
       d.expected = {"rank <= " + std::to_string(caps.max_rank)};
       d.received = {std::to_string(t.rank())};
     }
     if (!caps.strided_tensors && !is_row_major(t.shape, t.strides)) {
-      auto& d = diag.report(codes::kLayoutNotSupportedByBackend,
-                            "Backend " + backend + " requires contiguous tensors, but " + squote(t.id) + " is strided",
-                            path, t.source);
+      auto& d =
+          diag.report(codes::kLayoutNotSupportedByBackend,
+                      "Backend " + backend + " requires contiguous tensors, but " + single_quoted(t.id) + " is strided",
+                      path, t.source);
       d.expected = {"contiguous (row-major) memory", "strides " + format_shape(row_major_strides(t.shape))};
       d.received = {"non-contiguous memory", "strides " + format_shape(t.strides)};
       d.hint = "check tensor strides and backend layout requirements, or use a backend that supports strided tensors";
@@ -139,7 +140,7 @@ void check_backend_support(const Workload& w, const BackendCapabilities& caps, D
     const std::int64_t bytes = storage_bytes(t);
     if (caps.max_tensor_bytes > 0 && bytes > caps.max_tensor_bytes) {
       auto& d = diag.report(codes::kMemoryLimit,
-                            "Tensor " + squote(t.id) + " needs " + std::to_string(bytes) + " bytes; backend " +
+                            "Tensor " + single_quoted(t.id) + " needs " + std::to_string(bytes) + " bytes; backend " +
                                 backend + " allows " + std::to_string(caps.max_tensor_bytes) + " per tensor",
                             path, t.source);
       d.expected = {"<= " + std::to_string(caps.max_tensor_bytes) + " bytes"};

@@ -15,12 +15,6 @@ std::string ints(const std::vector<std::int64_t>& v) {
   return out + "]";
 }
 
-std::string strings(const std::vector<std::string>& v) {
-  std::string out = "[";
-  for (std::size_t i = 0; i < v.size(); ++i) out += (i > 0 ? ", " : "") + json::quote(v[i]);
-  return out + "]";
-}
-
 std::string init_json(const InitSpec& s) {
   switch (s.kind) {
     case InitKind::Uniform:
@@ -44,7 +38,8 @@ std::string tensor_json(const TensorDescriptor& t) {
 
 std::string operation_json(const Operation& op) {
   std::string out = "{\"id\": " + json::quote(op.id) + ", \"type\": " + json::quote(to_string(op.type)) +
-                    ", \"inputs\": " + strings(op.inputs) + ", \"outputs\": " + strings(op.outputs);
+                    ", \"inputs\": " + json::string_array(op.inputs, ", ") +
+                    ", \"outputs\": " + json::string_array(op.outputs, ", ");
   if (op.type == OpType::Softmax) {
     out += ", \"attributes\": {\"axis\": " + std::to_string(op.attributes.axis) + "}";
   } else if (op.type == OpType::LayerNorm) {
@@ -72,11 +67,11 @@ std::string to_manifest_json(const Workload& w) {
     out += "    " + operation_json(w.operations[i]) + (i + 1 < w.operations.size() ? ",\n" : "\n");
   }
   out += "  ]";
-  if (w.outputs_declared) out += ",\n  \"outputs\": " + strings(w.outputs);
+  if (w.outputs_declared) out += ",\n  \"outputs\": " + json::string_array(w.outputs, ", ");
   out += ",\n  \"checks\": {\"atol\": " + json::format_number(w.tolerance.atol) +
          ", \"rtol\": " + json::format_number(w.tolerance.rtol) + "}";
   if (!w.required_backends.empty())
-    out += ",\n  \"requirements\": {\"backends\": " + strings(w.required_backends) + "}";
+    out += ",\n  \"requirements\": {\"backends\": " + json::string_array(w.required_backends, ", ") + "}";
   return out + "\n}\n";
 }
 

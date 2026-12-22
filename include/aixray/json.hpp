@@ -74,6 +74,9 @@ ParseResult parse(std::string_view input);
 // Returns `text` as a quoted JSON string literal.
 std::string quote(std::string_view text);
 
+// ["a","b"]: a JSON array of quoted strings, joined with `separator`.
+std::string string_array(const std::vector<std::string>& values, std::string_view separator = ",");
+
 // Shortest round-trip decimal form of a finite double, for JSON output.
 std::string format_number(double value);
 

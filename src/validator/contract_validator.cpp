@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "aixray/contract.hpp"
+#include "aixray/text.hpp"
 
 namespace aixray {
 
@@ -30,8 +31,6 @@ std::size_t normalize_axis(std::int64_t axis, std::size_t rank) {
 }
 
 namespace {
-
-std::string squote(const std::string& s) { return "'" + s + "'"; }
 
 std::string describe(const TensorDescriptor& t) {
   return t.id + " " + format_shape(t.shape) + " " + std::string(to_string(t.dtype));
@@ -62,7 +61,8 @@ class ContractChecker {
     }
 
     if (!provably_non_overlapping(out.shape, out.strides)) {
-      auto& d = report(codes::kOutputMayOverlap, "Operation " + squote(op.id) + " writes tensor " + squote(out.id) +
+      auto& d = report(codes::kOutputMayOverlap, "Operation " + single_quoted(op.id) + " writes tensor " +
+                                                     single_quoted(out.id) +
                                                      ", whose strides may map different indices to the same element");
       d.received = {"strides " + format_shape(out.strides)};
       d.hint = "an output must have one memory location per element; use non-overlapping strides";
@@ -79,7 +79,9 @@ class ContractChecker {
     return diag_.report(code, std::move(message), path_, op_->source);
   }
 
-  std::string op_label() const { return squote(std::string(to_string(op_->type))) + " operation " + squote(op_->id); }
+  std::string op_label() const {
+    return single_quoted(std::string(to_string(op_->type))) + " operation " + single_quoted(op_->id);
+  }
 
   bool check_dtypes(const std::vector<const TensorDescriptor*>& in, const TensorDescriptor& out) {
     std::vector<const TensorDescriptor*> all = in;
@@ -106,9 +108,9 @@ class ContractChecker {
 
   void expect_output_shape(const TensorDescriptor& out, const std::vector<std::int64_t>& expected) {
     if (out.shape == expected) return;
-    auto& d = report(codes::kOutputShapeMismatch, "Output " + squote(out.id) + " of " + op_label() + " has shape " +
-                                                      format_shape(out.shape) + ", but the operation produces " +
-                                                      format_shape(expected));
+    auto& d = report(codes::kOutputShapeMismatch, "Output " + single_quoted(out.id) + " of " + op_label() +
+                                                      " has shape " + format_shape(out.shape) +
+                                                      ", but the operation produces " + format_shape(expected));
     d.expected = {format_shape(expected)};
     d.received = {format_shape(out.shape)};
   }
@@ -153,9 +155,9 @@ class ContractChecker {
     for (std::size_t k = 1; k < 3; ++k) {
       if (in[k]->shape == expected) continue;
       auto& d = report(codes::kNormParamShape, std::string(k == 1 ? "Scale (gamma) " : "Shift (beta) ") +
-                                                   squote(in[k]->id) + " of " + op_label() + " must have shape " +
-                                                   format_shape(expected) + " to match axis " +
-                                                   std::to_string(op_->attributes.axis) + " of " + squote(x.id));
+                                                   single_quoted(in[k]->id) + " of " + op_label() +
+                                                   " must have shape " + format_shape(expected) + " to match axis " +
+                                                   std::to_string(op_->attributes.axis) + " of " + single_quoted(x.id));
       d.expected = {format_shape(expected)};
       d.received = {format_shape(in[k]->shape)};
     }

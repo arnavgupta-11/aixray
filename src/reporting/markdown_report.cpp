@@ -40,7 +40,7 @@ std::string str(const Value& doc, std::initializer_list<std::string_view> keys, 
 }
 
 // Escapes table-breaking characters in a cell.
-std::string cell(std::string s) {
+std::string cell(std::string_view s) {
   std::string out;
   for (const char c : s) {
     if (c == '|') {

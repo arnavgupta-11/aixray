@@ -31,7 +31,7 @@ std::string_view to_string(FuzzOutcome outcome) {
 std::optional<Workload> reparse(const Workload& w) {
   auto parsed = parse_manifest(to_manifest_json(w));
   if (!parsed.ok()) return std::nullopt;
-  return std::move(*parsed.workload);
+  return std::move(parsed.workload);
 }
 
 namespace {
@@ -109,16 +109,14 @@ Workload mutate_workload(const Workload& base, std::uint64_t case_seed, const Fu
       std::string text;
       for (const std::int64_t d : distinct_dims(base)) {
         const double r = rng.uniform01();
-        std::int64_t to = d;
-        if (r < 0.2) {
-          to = d;  // keep
-        } else if (r < 0.75) {
+        std::int64_t to = d;  // r < 0.2 keeps the dimension
+        if (r >= 0.2 && r < 0.75) {
           std::vector<std::int64_t> sizes;
           for (const auto s : kBoundarySizes) {
             if (s <= limit) sizes.push_back(s);
           }
           to = sizes.at(pick(sizes.size()));
-        } else {
+        } else if (r >= 0.75) {
           to = 1 + static_cast<std::int64_t>(rng.next() % static_cast<std::uint64_t>(limit));
         }
         mapping[d] = to;
@@ -356,7 +354,6 @@ FuzzReport run_fuzz(const Workload& base, Backend& ref, Backend& cand, const Fuz
     auto valid = reparse(variant);
     Evaluation e;
     if (!valid) {
-      Diagnostics d;
       auto parsed = parse_manifest(to_manifest_json(variant));
       e = {FuzzOutcome::Invalid, error_codes(parsed.diagnostics), ""};
     } else {
@@ -396,11 +393,6 @@ FuzzReport run_fuzz(const Workload& base, Backend& ref, Backend& cand, const Fuz
 
 std::string fuzz_json(const std::string& manifest_path, const Workload& base, const FuzzReport& r,
                       const std::map<int, std::string>& saved, const std::string& reproduce) {
-  auto strings = [](const std::vector<std::string>& v) {
-    std::string s = "[";
-    for (std::size_t i = 0; i < v.size(); ++i) s += (i > 0 ? "," : "") + json::quote(v[i]);
-    return s + "]";
-  };
   auto saved_as = [&](int index) {
     auto it = saved.find(index);
     return it == saved.end() ? std::string("null") : json::quote(it->second);
@@ -429,7 +421,7 @@ std::string fuzz_json(const std::string& manifest_path, const Workload& base, co
     const auto& c = r.failures[i];
     out += std::string(i > 0 ? "," : "") + "{\"index\":" + std::to_string(c.index) +
            ",\"case_seed\":" + std::to_string(c.case_seed) + ",\"mutation\":" + json::quote(c.mutation) +
-           ",\"codes\":" + strings(c.codes) + ",\"divergent_operation\":" +
+           ",\"codes\":" + json::string_array(c.codes) + ",\"divergent_operation\":" +
            (c.divergent_operation.empty() ? std::string("null") : json::quote(c.divergent_operation)) +
            ",\"saved_as\":" + saved_as(c.index) + "}";
   }
@@ -438,7 +430,8 @@ std::string fuzz_json(const std::string& manifest_path, const Workload& base, co
     const auto& m = *r.minimized;
     std::string dims;
     for (const auto& t : m.workload.tensors) dims += (dims.empty() ? "" : ", ") + t.id + " " + format_shape(t.shape);
-    out += ",\"minimized\":{\"evaluations\":" + std::to_string(m.evaluations) + ",\"steps\":" + strings(m.steps) +
+    out += ",\"minimized\":{\"evaluations\":" + std::to_string(m.evaluations) +
+           ",\"steps\":" + json::string_array(m.steps) +
            ",\"operations\":" + std::to_string(m.workload.operations.size()) + ",\"tensors\":" + json::quote(dims) +
            ",\"saved_as\":" + saved_as(-1) + ",\"manifest\":" + json::quote(to_manifest_json(m.workload)) + "}";
   } else {

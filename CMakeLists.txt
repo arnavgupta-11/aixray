@@ -42,6 +42,7 @@ endif()
 
 add_library(aixray_core
   src/core/json.cpp
+  src/core/text.cpp
   src/core/tensor.cpp
   src/core/operation.cpp
   src/core/graph.cpp

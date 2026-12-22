@@ -389,6 +389,15 @@ std::string quote(std::string_view text) {
   return out;
 }
 
+std::string string_array(const std::vector<std::string>& values, std::string_view separator) {
+  std::string out = "[";
+  for (std::size_t i = 0; i < values.size(); ++i) {
+    if (i > 0) out += separator;
+    out += quote(values[i]);
+  }
+  return out + "]";
+}
+
 std::string format_number(double value) {
   char buf[64];
   auto [ptr, ec] = std::to_chars(buf, buf + sizeof buf, value);
