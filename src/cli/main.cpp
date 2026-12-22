@@ -7,6 +7,8 @@
 //      --strict, any warning)
 //   2  command-line usage error, or an output file could not be written
 
+#include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -170,30 +172,27 @@ std::optional<Options> parse_options(const std::vector<std::string_view>& args, 
   return o;
 }
 
+// Option values must be the whole argument: no leading spaces, signs or
+// trailing text. Tolerances and thresholds must also be finite, because an
+// infinite tolerance would make every comparison pass.
 std::optional<double> parse_double(const Options& o, const std::string& name, std::string& error) {
   if (!o.has(name)) return std::nullopt;
-  try {
-    std::size_t used = 0;
-    const std::string text = o.get(name);
-    const double v = std::stod(text, &used);
-    if (used == text.size() && v >= 0) return v;
-  } catch (...) {
-  }
-  error = "--" + name + " must be a non-negative number";
+  const std::string text = o.get(name);
+  double v = 0;
+  const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), v);
+  if (ec == std::errc{} && end == text.data() + text.size() && std::isfinite(v) && v >= 0) return v;
+  error = "--" + name + " must be a finite, non-negative number, got '" + text + "'";
   return std::nullopt;
 }
 
 std::optional<long long> parse_int(const Options& o, const std::string& name, long long fallback, long long min,
                                    std::string& error) {
   if (!o.has(name)) return fallback;
-  try {
-    std::size_t used = 0;
-    const std::string text = o.get(name);
-    const long long v = std::stoll(text, &used);
-    if (used == text.size() && v >= min) return v;
-  } catch (...) {
-  }
-  error = "--" + name + " must be an integer >= " + std::to_string(min);
+  const std::string text = o.get(name);
+  long long v = 0;
+  const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), v);
+  if (ec == std::errc{} && end == text.data() + text.size() && v >= min) return v;
+  error = "--" + name + " must be an integer >= " + std::to_string(min) + ", got '" + text + "'";
   return std::nullopt;
 }
 
