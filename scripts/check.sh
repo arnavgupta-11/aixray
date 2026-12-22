@@ -4,7 +4,9 @@
 # CI runs exactly this script.
 #
 #   scripts/check.sh          check everything
-#   scripts/check.sh --fix    apply clang-format, ruff format and ruff's safe fixes first
+#   scripts/check.sh --fix      apply clang-format, ruff format and ruff's safe fixes first
+#   scripts/check.sh --browser  also run the web app in headless Chrome (python/tests/e2e_ui.py;
+#                               needs Google Chrome and the playwright Python package)
 #
 # Environment:
 #   AIXRAY_CHECK_PRESET   CMake preset to build and test (default: dev)
@@ -15,10 +17,12 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 fix=0
+browser=0
 for arg in "$@"; do
   case "$arg" in
     --fix) fix=1 ;;
-    -h | --help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --browser) browser=1 ;;
+    -h | --help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "check.sh: unknown argument '$arg' (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -81,6 +85,9 @@ tidy() {
 }
 step "clang-tidy" tidy
 step "tests ($preset)" ctest --preset "$preset"
+if [[ "$browser" == 1 ]]; then
+  step "web app in Chrome" python3 python/tests/e2e_ui.py --aixray "build/$preset/aixray"
+fi
 
 echo
 if ((${#failed[@]})); then
